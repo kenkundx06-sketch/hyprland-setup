@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync avatar rice (end4-pC) -> SDDM (AccountsService)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/sync-avatar-to-sddm.sh

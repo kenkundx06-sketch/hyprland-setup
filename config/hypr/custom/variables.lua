@@ -1,0 +1,3 @@
+-- Biến tùy chỉnh (nạp sau hyprland/variables.lua nên có thể ghi đè).
+-- qsConfig vẫn để end4-pC; việc chọn shell lúc đăng nhập do
+-- ~/.local/bin/shell-autostart đọc ~/.config/hypr/current-shell.

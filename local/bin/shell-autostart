@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+STATE_FILE="$CONFIG_DIR/current-shell"
+
+PROFILE="end4"
+if [ -f "$STATE_FILE" ]; then
+    PROFILE=$(tr -d '[:space:]' < "$STATE_FILE")
+fi
+
+if [ "$PROFILE" = "macshell" ]; then
+    systemctl --user stop live-wallpaper.service 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
+    # awww-daemon: chi khoi dong neu chua co (chay 2 lan se panic)
+    if command -v awww-daemon >/dev/null 2>&1 && ! pgrep -x awww-daemon >/dev/null 2>&1; then
+        awww-daemon &
+    fi
+    [ -f "$HOME/.config/quickshell/MacLock/enable-sleep-lock.sh" ] && sh "$HOME/.config/quickshell/MacLock/enable-sleep-lock.sh" &
+    if [ -x "$HOME/.local/bin/macshell-start" ]; then
+        "$HOME/.local/bin/macshell-start" &
+    else
+        qs -c MacShell &
+    fi
+else
+    export QT_IM_MODULE=wayland
+    # end-4 dùng video wallpaper: tắt awww (ảnh tĩnh của MacShell) nếu còn
+    pkill -x awww-daemon 2>/dev/null || true
+    if ! pgrep -f "qs -c ${qsConfig:-end4-pC}" >/dev/null 2>&1; then
+        qs -c "${qsConfig:-end4-pC}" &
+    fi
+fi

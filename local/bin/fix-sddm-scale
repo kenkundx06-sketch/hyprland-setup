@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Tăng kích thước giao diện màn hình đăng nhập SDDM.
+#
+# Tự tìm theme đang dùng + file config đang active (metadata.desktop -> ConfigFile),
+# rồi sửa đúng dòng "scale = ..." đầu tiên trong mục [General].
+#
+#   sudo ~/.local/bin/fix-sddm-scale            # mặc định 2.0
+#   sudo ~/.local/bin/fix-sddm-scale 2.5        # nếu vẫn thấy nhỏ
+#   sudo ~/.local/bin/fix-sddm-scale 1.5        # nếu thấy quá to
+set -euo pipefail
+
+SCALE="${1:-2.0}"
+THEMEDIR=/usr/share/sddm/themes
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Cần quyền root. Chạy lại bằng:  sudo $0 ${SCALE}" >&2
+    exit 1
+fi
+
+# --- Theme đang dùng: /etc/sddm.conf (ưu tiên cao nhất) -> [Theme] Current ---
+theme=""
+for f in /etc/sddm.conf.d/*.conf /etc/sddm.conf; do
+    [ -f "$f" ] || continue
+    v="$(awk '/^\[Theme\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*Current[[:space:]]*=/{sub(/^[^=]*=[[:space:]]*/,"");gsub(/[[:space:]]/,"");print}' "$f")"
+    [ -n "$v" ] && theme="$v"
+done
+[ -z "$theme" ] && theme=silent
+
+tdir="$THEMEDIR/$theme"
+[ -d "$tdir" ] || { echo "Không thấy theme: $tdir" >&2; exit 1; }
+
+# --- File config đang active theo metadata.desktop (dòng ConfigFile không bị #) ---
+cfgrel="$(grep -E '^[[:space:]]*ConfigFile[[:space:]]*=' "$tdir/metadata.desktop" 2>/dev/null | tail -1 | sed 's/^[^=]*=[[:space:]]*//;s/[[:space:]]*$//')"
+cfg="$tdir/$cfgrel"
+[ -f "$cfg" ] || { echo "Không thấy file config: $cfg" >&2; exit 1; }
+
+echo "Theme đang dùng : $theme"
+echo "Config đang dùng: $cfg"
+echo "Scale hiện tại  : $(awk '/^\[General\]/{f=1;next} /^\[/{f=0} f&&/^[[:space:]]*scale[[:space:]]*=/{sub(/^[^=]*=[[:space:]]*/,"");print;exit}' "$cfg")"
+
+[ -f "$cfg.bak" ] || { cp -a "$cfg" "$cfg.bak"; echo "Đã sao lưu: $cfg.bak"; }
+
+tmp="$(mktemp)"
+awk -v s="$SCALE" '
+    /^\[/ { sec = $0 }
+    sec == "[General]" && !done && /^[[:space:]]*scale[[:space:]]*=/ { print "scale = " s; done = 1; next }
+    { print }
+' "$cfg" > "$tmp"
+chmod --reference="$cfg" "$tmp" 2>/dev/null || true
+chown --reference="$cfg" "$tmp" 2>/dev/null || true
+mv "$tmp" "$cfg"
+
+echo "--- sau khi sửa ---"
+awk '/^\[General\]/{f=1;next} /^\[/{f=0} f&&/^[[:space:]]*scale[[:space:]]*=/{print;exit}' "$cfg"
+echo "Xong. Khởi động lại máy để greeter nạp lại (đừng restart sddm khi đang đăng nhập)."

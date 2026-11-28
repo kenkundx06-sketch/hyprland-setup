@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# ============================================================================
+#  pkill (wrapper) — ~/.local/bin/pkill
+#
+#  "pkill link"  (hoặc "pkill huhuhu06" - tên cũ)  ->  đóng bộ cửa sổ rice do lệnh `link` mở ra,
+#                        THEO THỨ TỰ NGƯỢC với lúc mở.
+#
+#  Thứ tự mở (rice-layout.sh PANE_CLASS):
+#      rice-ff -> rice-btop -> rice-matrix -> rice-cava -> rice-pipes -> rice-lavat
+#  Thứ tự đóng (ngược lại):
+#      rice-lavat -> rice-pipes -> rice-cava -> rice-matrix -> rice-btop -> rice-ff
+#
+#  Lý do cần wrapper: tiến trình thật tên là kitty/cava/btop/cmatrix/pipes.sh/lavat,
+#  không có tiến trình nào tên `huhuhu06`/`link`, nên `pkill` gốc không khớp gì.
+#
+#  Mọi lệnh pkill KHÁC được chuyển nguyên vẹn cho /usr/bin/pkill.
+# ============================================================================
+set -u
+
+# Thứ tự đóng = đảo của thứ tự mở trong ~/.config/hypr/scripts/rice-layout.sh
+RICE_CLOSE_ORDER=(rice-lavat rice-pipes rice-cava rice-matrix rice-btop rice-ff)
+
+# Thời gian nghỉ giữa 2 lần đóng (giây) để thấy rõ thứ tự.
+# Có thể override: RICE_CLOSE_DELAY=0 pkill link
+RICE_CLOSE_DELAY="${RICE_CLOSE_DELAY:-0.25}"
+
+hypr_ready() {
+    command -v hyprctl >/dev/null 2>&1 && hyprctl version >/dev/null 2>&1
+}
+
+# In danh sách address của các cửa sổ có class cho trước
+addresses_of_class() {
+    hyprctl clients -j 2>/dev/null \
+        | jq -r --arg c "$1" '.[] | select(.class == $c) | .address' 2>/dev/null
+}
+
+# Chờ tới khi address không còn trong danh sách clients
+wait_gone() {
+    local addr="$1" i
+    for i in $(seq 1 40); do
+        hyprctl clients -j 2>/dev/null \
+            | jq -e --arg a "$addr" 'any(.[]; .address == $a)' >/dev/null 2>&1 \
+            || return 0
+        sleep 0.05
+    done
+    return 1
+}
+
+if [ "$#" -eq 1 ] && { [ "$1" = "huhuhu06" ] || [ "$1" = "link" ]; }; then
+    closed=0
+
+    # 1) Đóng tuần tự theo thứ tự NGƯỢC
+    if hypr_ready; then
+        for cls in "${RICE_CLOSE_ORDER[@]}"; do
+            addrs="$(addresses_of_class "$cls")"
+            [ -n "$addrs" ] || continue
+
+            while IFS= read -r addr; do
+                [ -n "$addr" ] || continue
+                if hyprctl dispatch \
+                    "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null 2>&1; then
+                    closed=$((closed + 1))
+                fi
+                wait_gone "$addr"
+                [ "$RICE_CLOSE_DELAY" != "0" ] && sleep "$RICE_CLOSE_DELAY"
+            done <<< "$addrs"
+        done
+
+        # 1b) Cửa sổ rice-* lạ (không nằm trong danh sách trên) — dọn nốt
+        while IFS= read -r addr; do
+            [ -n "$addr" ] || continue
+            if hyprctl dispatch \
+                "hl.dsp.window.close({ window = \"address:$addr\" })" >/dev/null 2>&1; then
+                closed=$((closed + 1))
+            fi
+            wait_gone "$addr"
+        done < <(hyprctl clients -j 2>/dev/null \
+                 | jq -r '.[] | select(.class | startswith("rice-")) | .address' 2>/dev/null)
+    fi
+
+    # 2) Dọn tiến trình kitty rice còn sót (không có Hyprland, hoặc treo)
+    #    Pattern neo ở ĐẦU cmdline (^) để không khớp nhầm shell/editor
+    #    chỉ tình cờ chứa chuỗi này trong đối số.
+    rice_pat='^[^ ]*kitty .*--class rice-'
+    sleep 0.2
+    procs=$(pgrep -f -- "$rice_pat" 2>/dev/null | grep -vx "$$" | wc -l)
+    if [ "$procs" -gt 0 ]; then
+        /usr/bin/pkill -f -- "$rice_pat" 2>/dev/null || true
+    fi
+
+    if [ "$closed" -eq 0 ] && [ "$procs" -eq 0 ]; then
+        echo "pkill: không có cửa sổ/tiến trình rice nào đang chạy" >&2
+        exit 1
+    fi
+
+    msg="pkill: đã đóng $closed cửa sổ theo thứ tự ngược"
+    [ "$procs" -gt 0 ] && msg="$msg, dọn $procs tiến trình còn sót"
+    echo "$msg (link)"
+    exit 0
+fi
+
+# Không phải "link"/"huhuhu06" -> hành xử y như pkill thật
+exec /usr/bin/pkill "$@"

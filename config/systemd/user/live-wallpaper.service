@@ -1,0 +1,16 @@
+[Unit]
+Description=Video wallpaper supervisor (mpvpaper)
+Documentation=file:///home/link/RiceBackup/LiveWallpaper-MOI-NHAT/README.txt
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.config/hypr/custom/scripts/live-wallpaper.sh watch
+Restart=always
+RestartSec=3
+Nice=5
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+STATE_FILE="$CONFIG_DIR/current-shell"
+mkdir -p "$CONFIG_DIR"
+
+# Tắt mọi instance Quickshell đang chạy một config nhất định.
+# Không dùng pkill -f vì khi Quickshell tự khởi động lại sau crash, tiến trình
+# có cmdline "/usr/bin/quickshell" (không còn "-c <tên>") nên pkill sẽ bỏ sót.
+kill_qs_config() {
+    local want="/quickshell/$1/shell.qml" pids left
+    pids=$(qs list --all 2>/dev/null | awk -v want="$want" '
+        /Process ID:/   { pid = $3 }
+        /Config path:/  { if (index($0, want) > 0) print pid }')
+    if [ -n "$pids" ]; then
+        kill $pids 2>/dev/null
+        sleep 0.2
+        left=$(qs list --all 2>/dev/null | awk -v want="$want" '
+            /Process ID:/   { pid = $3 }
+            /Config path:/  { if (index($0, want) > 0) print pid }')
+        [ -n "$left" ] && kill -9 $left 2>/dev/null
+    fi
+    return 0
+}
+
+CURRENT="end4"
+if [ -f "$STATE_FILE" ]; then
+    CURRENT=$(tr -d '[:space:]' < "$STATE_FILE")
+fi
+
+ACTION="${1:-toggle}"
+
+case "$ACTION" in
+    status)
+        echo "Giao diện hiện tại: $CURRENT"
+        exit 0
+        ;;
+    toggle)
+        if [ "$CURRENT" = "macshell" ]; then
+            TARGET="end4"
+        else
+            TARGET="macshell"
+        fi
+        ;;
+    mac|macshell|MacShell)
+        TARGET="macshell"
+        ;;
+    end4|end-4|end4-pC|ii)
+        TARGET="end4"
+        ;;
+    *)
+        echo "Cách dùng: switch-shell [end4 | macshell | toggle | status]"
+        exit 1
+        ;;
+esac
+
+if [ "$TARGET" = "macshell" ]; then
+    echo "Đang chuyển sang giao diện MacShell..."
+    echo "macshell" > "$STATE_FILE"
+
+    # Dừng live wallpaper service (mpvpaper) để không chạy ngầm ngốn tài nguyên khi dùng ảnh tĩnh
+    systemctl --user stop live-wallpaper.service 2>/dev/null || true
+    pkill -x mpvpaper 2>/dev/null || true
+    rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/mpvpaper-*.sock 2>/dev/null || true
+
+    # Ảnh tĩnh cho MacShell: đảm bảo awww-daemon chạy và đặt lại wallpaper đã chọn
+    if command -v awww-daemon >/dev/null 2>&1; then
+        if ! pgrep -x awww-daemon >/dev/null 2>&1; then
+            setsid awww-daemon >/dev/null 2>&1 &
+            i=0
+            while [ "$i" -lt 20 ]; do
+                awww query >/dev/null 2>&1 && break
+                i=$((i + 1)); sleep 0.1
+            done
+        fi
+        WP=$(jq -r '.wallpaperPath // empty' "$HOME/.config/macbar/settings.json" 2>/dev/null)
+        if [ -n "$WP" ] && [ -f "$WP" ]; then
+            awww img "$WP" >/dev/null 2>&1 || true
+        else
+            awww restore >/dev/null 2>&1 || true
+        fi
+    fi
+
+    # Dừng quickshell của end-4 (kể cả instance đã tự restart sau crash)
+    kill_qs_config end4-pC
+    kill_qs_config ii
+    pkill -f "qs -c [e]nd4-pC" 2>/dev/null || true
+    pkill -f "qs -c [i]i" 2>/dev/null || true
+
+    # Đảm bảo không bị lặp macshell-start
+    pkill -f "[m]acshell-start" 2>/dev/null || true
+    kill_qs_config MacShell
+    pkill -f "qs -c [M]acShell" 2>/dev/null || true
+    sleep 0.3
+
+    # Nạp lại Hyprland config để áp dụng rules & keybinds của MacShell
+    hyprctl reload 2>/dev/null || true
+
+    # Khởi động MacShell thông qua Hyprland dispatcher
+    if [ -f "$HOME/.config/quickshell/MacLock/enable-sleep-lock.sh" ]; then
+        sh "$HOME/.config/quickshell/MacLock/enable-sleep-lock.sh" >/dev/null 2>&1 &
+    fi
+    hyprctl dispatch 'hl.dsp.exec_cmd("sh /home/link/.local/bin/macshell-start")' 2>/dev/null || true
+
+    ( sleep 1 && notify-send -a "Shell Switcher" -u normal "Giao diện: MacShell" "Đã chuyển sang giao diện MacShell thành công." 2>/dev/null ) &
+    echo "Đã chuyển sang giao diện MacShell."
+
+elif [ "$TARGET" = "end4" ]; then
+    echo "Đang chuyển về giao diện end-4 pc..."
+    echo "end4" > "$STATE_FILE"
+
+    # Dừng MacShell runner và quickshell MacShell (kể cả instance tự restart sau crash)
+    pkill -f "[m]acshell-start" 2>/dev/null || true
+    kill_qs_config MacShell
+    pkill -f "qs -c [M]acShell" 2>/dev/null || true
+    # end-4 dùng video wallpaper (mpvpaper): tắt ảnh tĩnh awww để 2 lớp không chồng nhau
+    pkill -x awww-daemon 2>/dev/null || true
+    sleep 0.3
+
+    # Nạp lại Hyprland config để hủy rules & keybinds của MacShell
+    hyprctl reload 2>/dev/null || true
+
+    # Khởi động lại quickshell của end-4 thông qua Hyprland dispatcher (nếu chưa chạy)
+    if ! qs list --all 2>/dev/null | grep -q "/quickshell/end4-pC/shell.qml"; then
+        hyprctl dispatch 'hl.dsp.exec_cmd("env QT_IM_MODULE=wayland qs -c end4-pC")' 2>/dev/null || true
+    fi
+
+    # Khởi động lại live-wallpaper service cho end-4
+    systemctl --user start live-wallpaper.service 2>/dev/null || true
+
+    ( sleep 1 && notify-send -a "Shell Switcher" -u normal "Giao diện: end-4 pc" "Đã chuyển về giao diện end-4 pc thành công." 2>/dev/null ) &
+    echo "Đã chuyển về giao diện end-4 pc."
+fi

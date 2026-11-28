@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ferdium
+Comment=ferdiumstartup script
+Exec=/tmp/.mount_ferdiuhfN6YD/ferdium
+StartupNotify=false
+Terminal=false

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Mở bố cục rice (6 cửa sổ kitty) trên workspace 1.
+# Tên cũ của lệnh này là `huhuhu06`.
+#
+#   link            -> mở bố cục rice + thông báo chào mừng
+#   link --boot     -> chỉ mở bố cục (dùng khi đăng nhập, không thông báo)
+
+# Thông báo chào mừng khi người dùng gõ lệnh (không hiện lúc tự chạy khi login)
+if [ "${1:-}" != "--boot" ]; then
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "Rice" -i preferences-desktop "Chào mừng bạn đã quay trở lại link" >/dev/null 2>&1 || true
+    fi
+    echo "Chào mừng bạn đã quay trở lại link"
+fi
+
+exec "$HOME/.config/hypr/scripts/rice-layout.sh" "$@"

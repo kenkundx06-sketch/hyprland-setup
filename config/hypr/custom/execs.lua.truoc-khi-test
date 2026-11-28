@@ -1,0 +1,5 @@
+-- Tự mở bố cục rice khi đăng nhập
+hl.on("hyprland.start", function()
+  hl.exec_cmd("~/.config/hypr/scripts/rice-layout.sh --boot")
+end)
+

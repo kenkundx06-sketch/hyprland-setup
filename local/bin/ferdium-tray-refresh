@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Ferdium khởi động với startMinimized=true sẽ tạo cửa sổ ẩn nhưng Chromium
+# vẫn báo cho webview là "visible" (không có sự kiện hide), nên Messenger/Zalo/
+# Outlook tưởng đang được xem và KHÔNG bắn thông báo.
+# Hiện cửa sổ lên rồi ẩn lại một lần để webview chuyển đúng sang trạng thái
+# "hidden" -> thông báo hoạt động bình thường khi thu xuống tray.
+set -u
+
+sni=""
+for _ in $(seq 1 60); do
+  sni=$(busctl --user list --no-pager 2>/dev/null \
+        | awk '/StatusNotifierItem-[0-9]+-1/ && /ferdium/ {print $1; exit}')
+  [ -n "$sni" ] && break
+  sleep 1
+done
+[ -z "$sni" ] && exit 0
+
+activate() {
+  gdbus call --session --dest "$sni" --object-path /StatusNotifierItem \
+    --method org.kde.StatusNotifierItem.Activate 0 0 >/dev/null 2>&1
+}
+
+# Nếu cửa sổ đang hiện sẵn (ví dụ user vừa bấm tray) thì chỉ cần ẩn đi.
+if hyprctl clients 2>/dev/null | grep -qi 'class: ferdium'; then
+  activate
+  exit 0
+fi
+
+# hiện cửa sổ
+activate || exit 0
+
+# chờ cửa sổ map thật sự
+for _ in $(seq 1 40); do
+  hyprctl clients 2>/dev/null | grep -qi 'class: ferdium' && break
+  sleep 0.25
+done
+
+sleep 0.6
+
+# ẩn lại xuống tray
+activate

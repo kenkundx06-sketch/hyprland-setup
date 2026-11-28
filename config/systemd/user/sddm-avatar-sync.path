@@ -1,0 +1,10 @@
+[Unit]
+Description=Theo doi config rice de dong bo avatar sang SDDM
+
+[Path]
+PathModified=%h/.config/illogical-impulse/config.json
+PathChanged=%h/.config/illogical-impulse/config.json
+Unit=sddm-avatar-sync.service
+
+[Install]
+WantedBy=default.target
