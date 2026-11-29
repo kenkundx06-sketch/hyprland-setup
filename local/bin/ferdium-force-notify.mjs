@@ -497,7 +497,10 @@ const TIKTOK = `
     if (!window.__fpnTiktokGesture) {
       window.__fpnTiktokGesture = true;
       ['pointerdown','mousedown','touchstart','keydown','wheel'].forEach(function (ev) {
-        window.addEventListener(ev, function () { window.__fpnTiktokAllow = true; }, true);
+        window.addEventListener(ev, function (e) {
+          // Chỉ tính thao tác thật của người dùng; bỏ qua event giả do trang tự bắn.
+          if (e.isTrusted) window.__fpnTiktokAllow = true;
+        }, true);
       });
     }
 
@@ -527,6 +530,15 @@ const TIKTOK = `
           for (var i = 0; i < vids.length; i++) { try { vids[i].pause(); } catch (e) {} }
         }
       });
+      // Khi chuyển sang service khác / thu cửa sổ xuống tray, webview mất focus.
+      // Kiểm tra mỗi giây để video không tiếp tục chạy ngầm.
+      window.__fpnTiktokWatch = setInterval(function () {
+        if (window.__fpnTiktokAllow && !document.hasFocus()) {
+          window.__fpnTiktokAllow = false;
+          var vids = document.querySelectorAll('video');
+          for (var i = 0; i < vids.length; i++) { try { vids[i].pause(); } catch (e) {} }
+        }
+      }, 1000);
     }
 
     var ttScheduled = false;
