@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=TikTok
+GenericName=Short videos
+Comment=TikTok (web app)
+Exec=/opt/brave-bin/brave --app=https://www.tiktok.com/ --class=TikTokPWA --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime
+Icon=tiktok
+Terminal=false
+StartupNotify=true
+StartupWMClass=brave-www.tiktok.com__-Default
+Categories=Network;AudioVideo;
+Keywords=tiktok;video;

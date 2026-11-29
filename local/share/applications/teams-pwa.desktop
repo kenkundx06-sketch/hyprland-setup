@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Teams (web)
+GenericName=Chat and meetings
+Comment=Microsoft Teams (web app, Brave PWA)
+Exec=/opt/brave-bin/brave --app=https://teams.cloud.microsoft/ --class=TeamsPWA --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime
+Icon=teams
+Terminal=false
+StartupNotify=true
+StartupWMClass=brave-teams.cloud.microsoft__-Default
+Categories=Network;Chat;VideoConference;
+Keywords=teams;microsoft;meeting;

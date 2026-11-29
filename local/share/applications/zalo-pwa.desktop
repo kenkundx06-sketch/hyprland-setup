@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Zalo
+GenericName=Chat
+Comment=Zalo (web app)
+Exec=/opt/brave-bin/brave --app=https://chat.zalo.me/ --class=ZaloPWA --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime
+Icon=zalo
+Terminal=false
+StartupNotify=true
+StartupWMClass=brave-chat.zalo.me__-Default
+Categories=Network;Chat;
+Keywords=zalo;chat;

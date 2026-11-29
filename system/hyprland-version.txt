@@ -3,7 +3,7 @@ Date: Mon Nov 9 11:05:46 2026
 Tag: v0.57.2, commits: 8015
 
 Libraries:
-Hyprgraphics: built against 0.6.0, system has 0.6.0
+Hyprgraphics: built against 0.6.0, system has 0.7.0
 Hyprutils: built against 0.14.3, system has 0.14.4
 Hyprcursor: built against 0.1.13, system has 0.1.14
 Hyprlang: built against 0.6.8, system has 0.6.8

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Switch Desktop Shell (end-4 / MacShell)
+Comment=Chuyển đổi qua lại giữa giao diện end-4 pc và MacShell
+Exec=/home/link/.local/bin/switch-shell toggle
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Utility;Settings;

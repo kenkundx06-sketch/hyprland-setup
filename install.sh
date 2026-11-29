@@ -62,6 +62,15 @@ if [[ -d "$REPO_DIR/local/bin" ]]; then
     [[ "$APPLY" == "1" ]] && chmod +x "$HOME_DIR"/.local/bin/* 2>/dev/null || true
 fi
 
+say "Khôi phục desktop entries"
+if [[ -d "$REPO_DIR/local/share/applications" ]]; then
+    mkdir -p "$HOME_DIR/.local/share/applications"
+    rsync "${RSYNC_OPTS[@]}" "$REPO_DIR/local/share/applications/" "$HOME_DIR/.local/share/applications/"
+    if [[ "$APPLY" == "1" ]]; then
+        update-desktop-database "$HOME_DIR/.local/share/applications" 2>/dev/null || true
+    fi
+fi
+
 say "Khôi phục source plugin hypr-kinetic-scroll"
 if [[ -d "$REPO_DIR/local/share/hypr-plugins/hypr-kinetic-scroll" ]]; then
     restore_dir "$REPO_DIR/local/share/hypr-plugins/hypr-kinetic-scroll" \

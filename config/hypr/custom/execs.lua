@@ -10,7 +10,9 @@ hl.on("hyprland.start", function()
   -- để nhận thông báo mà không chiếm màn hình. Mở lại bằng launcher "Teams for Linux".
   hl.exec_cmd("sleep 8 && WINDOW__MINIMIZED=true $HOME/.local/bin/teams-for-linux --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,WebRTCPipeWireCapturer --enable-wayland-ime")
   -- Ferdium: Messenger (Facebook), Zalo, Outlook... chạy nền để nhận thông báo.
-  hl.exec_cmd("sleep 12 && $HOME/.local/bin/ferdium --remote-debugging-port=9224 --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime")
+  -- Chỉ khởi động nếu CHƯA có tiến trình Ferdium nào. Nếu người dùng đã bấm mở
+  -- Ferdium trong 12 giây đầu sau login thì bỏ qua, tránh mở trùng 2 lần.
+  hl.exec_cmd("sleep 12 && pgrep -x ferdium >/dev/null || $HOME/.local/bin/ferdium --remote-debugging-port=9224 --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime")
   -- startMinimized khiến webview tưởng vẫn đang hiển thị -> Messenger không báo.
   -- Hiện/ẩn cửa sổ 1 lần để webview chuyển sang "hidden" cho thông báo chạy.
   hl.exec_cmd("sleep 18 && $HOME/.local/bin/ferdium-tray-refresh")

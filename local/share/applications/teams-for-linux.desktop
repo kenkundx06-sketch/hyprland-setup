@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Teams for Linux
+GenericName=Chat and meetings
+Comment=Microsoft Teams desktop client (Electron wrapper)
+Exec=/home/link/.local/bin/teams-for-linux --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,WebRTCPipeWireCapturer --enable-wayland-ime %U
+Icon=teams-for-linux
+Terminal=false
+StartupNotify=true
+StartupWMClass=teams-for-linux
+Categories=Network;Chat;VideoConference;
+Keywords=teams;microsoft;meeting;chat;
+MimeType=x-scheme-handler/msteams;

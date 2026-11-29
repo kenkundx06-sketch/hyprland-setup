@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Ferdium
+GenericName=All-in-one messaging
+Comment=Facebook Messenger, Zalo, Outlook... trong một app, có thông báo desktop
+Exec=/home/link/.local/bin/ferdium --remote-debugging-port=9224 --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime %U
+Icon=ferdium
+Terminal=false
+StartupNotify=true
+StartupWMClass=ferdium
+Categories=Network;Chat;InstantMessaging;
+Keywords=ferdium;messenger;zalo;outlook;facebook;chat;

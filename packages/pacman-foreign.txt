@@ -4,6 +4,7 @@ brave-bin
 breeze-plus
 darkly-bin
 dpibreak
+gtksourceviewmm
 html2markdown
 illogical-impulse-audio
 illogical-impulse-backlight

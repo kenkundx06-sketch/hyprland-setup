@@ -123,6 +123,14 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# 3b. Desktop entries tuỳ chỉnh (~/.local/share/applications)
+# ---------------------------------------------------------------------------
+say "Backup desktop entries"
+
+copy_dir "$HOME_DIR/.local/share/applications" "$REPO_DIR/local/share/applications" \
+    --exclude 'intent.cache' --exclude 'mimeinfo.cache'
+
+# ---------------------------------------------------------------------------
 # 4. Wallpaper tĩnh (bỏ video live cho nhẹ repo)
 # ---------------------------------------------------------------------------
 say "Backup wallpaper tĩnh"

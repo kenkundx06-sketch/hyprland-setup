@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Gmail
+GenericName=Email
+Comment=Gmail (web app)
+Exec=/opt/brave-bin/brave --app=https://mail.google.com/mail/u/0/ --class=GmailPWA --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime
+Icon=gmail
+Terminal=false
+StartupNotify=true
+StartupWMClass=brave-mail.google.com__-Default
+Categories=Network;Email;
+Keywords=gmail;mail;email;

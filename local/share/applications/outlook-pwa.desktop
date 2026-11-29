@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Outlook
+GenericName=Email
+Comment=Outlook (web app)
+Exec=/opt/brave-bin/brave --app=https://outlook.office.com/mail/ --class=OutlookPWA --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime
+Icon=outlook
+Terminal=false
+StartupNotify=true
+StartupWMClass=brave-outlook.office.com__-Default
+Categories=Network;Email;
+Keywords=outlook;mail;email;microsoft;

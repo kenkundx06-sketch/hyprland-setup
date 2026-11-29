@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=MacShell Installer
+Comment=Install, update or repair MacShell
+Exec=sh /home/link/.local/bin/macshell-installer
+Terminal=false
+Categories=System;Settings;
