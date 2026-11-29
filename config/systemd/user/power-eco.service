@@ -1,0 +1,14 @@
+[Unit]
+Description=Chế độ tiết kiệm pin theo trạng thái sạc
+After=graphical-session.target power-profiles-daemon.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/power-eco-watch
+Restart=always
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=graphical-session.target

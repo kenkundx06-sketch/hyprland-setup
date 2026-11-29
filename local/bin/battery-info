@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# battery-info — xem nhanh tình trạng pin và thủ phạm ngốn điện.
+set -u
+
+B=/sys/class/power_supply/BAT0
+[ -d "$B" ] || { echo "Không thấy pin ($B)"; exit 1; }
+
+ac=no
+for a in /sys/class/power_supply/A{C,DP}*; do
+    [ -r "$a/online" ] || continue
+    [ "$(cat "$a/online" 2>/dev/null)" = "1" ] && ac=yes
+done
+
+energy=$(cat "$B/energy_now" 2>/dev/null || echo 0)
+full=$(cat "$B/energy_full" 2>/dev/null || echo 0)
+design=$(cat "$B/energy_full_design" 2>/dev/null || echo 0)
+power=$(cat "$B/power_now" 2>/dev/null || echo 0)
+cap=$(cat "$B/capacity" 2>/dev/null || echo 0)
+status=$(cat "$B/status" 2>/dev/null || echo "?")
+cycles=$(cat "$B/cycle_count" 2>/dev/null || echo "?")
+
+wh() { awk -v v="$1" 'BEGIN{printf "%.1f", v/1000000}'; }
+w()  { awk -v v="$1" 'BEGIN{printf "%.1f", v/1000000}'; }
+
+printf 'Pin      : %s%%  (%s Wh / %s Wh thiết kế)\n' "$cap" "$(wh "$energy")" "$(wh "$design")"
+printf 'Sức khỏe : %s%%  (%s chu kỳ)\n' "$(awk -v a="$full" -v b="$design" 'BEGIN{printf "%.0f", a*100/b}')" "$cycles"
+printf 'Trạng thái: %s  |  Sạc: %s\n' "$status" "$ac"
+
+if [ "$ac" = "no" ] && [ "$power" -gt 0 ]; then
+    printf 'Công suất : %s W\n' "$(w "$power")"
+    awk -v e="$energy" -v p="$power" 'BEGIN{
+        h=e/p; printf "Còn lại   : ~%d giờ %02d phút (nếu giữ mức tiêu thụ này)\n", int(h), int((h-int(h))*60)
+    }'
+else
+    echo 'Công suất : đang cắm sạc (không đo được dòng xả)'
+fi
+
+echo
+echo "Chế độ tiết kiệm pin"
+printf '  profile : %s\n' "$(powerprofilesctl get 2>/dev/null || echo '?')"
+printf '  eco     : %s\n' "$(cat ~/.local/state/power-eco/mode 2>/dev/null || echo 'chưa chạy')"
+printf '  blur    : %s\n' "$(hyprctl getoption decoration:blur:enabled 2>/dev/null | awk '/^bool:/{print $2}')"
+printf '  wifi    : %s\n' "$(iw dev wlan0 get power_save 2>/dev/null | awk '{print $3}')"
+printf '  bluetooth: %s\n' "$(rfkill list bluetooth 2>/dev/null | awk -F': ' '/Soft blocked/{print $2; exit}')"
+printf '  dGPU    : %s (%s W)\n' \
+    "$(cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status 2>/dev/null || echo '?')" \
+    "$(nvidia-smi --query-gpu=power.draw --format=csv,noheader,nounits 2>/dev/null || echo '?')"
+
+echo
+echo "CPU tốn nhất"
+ps -eo pcpu,comm --sort=-pcpu | awk 'NR>1 && NR<=9 {printf "  %5.1f%%  %s\n", $1, $2}'

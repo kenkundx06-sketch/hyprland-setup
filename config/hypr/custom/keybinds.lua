@@ -6,6 +6,12 @@ pcall(hl.unbind, "SUPER + I")
 pcall(hl.unbind, "SUPER + i")
 hl.bind("SUPER + I", hl.dsp.global("quickshell:islandToggle"), { description = "Shell: Toggle dynamic island" })
 
+-- Tiết kiệm pin: đảo tay (tắt/bật blur + hạ profile CPU). Tự động theo sạc
+-- do service power-eco.service lo; phím này để ép tay khi cần.
+hl.bind("SUPER + ALT + B",
+    hl.dsp.exec_cmd("$HOME/.config/hypr/custom/scripts/power-eco.sh --toggle"),
+    { description = "Power: Toggle eco mode" })
+
 -- Tăng/giảm kích thước cửa sổ đang focus.
 -- Floating: +/- 60px mỗi chiều. Tiled: chỉnh splitratio 0.05 (tự đảo dấu
 -- tùy cửa sổ nằm ở nửa nào của split). Giữ phím để chạy liên tục.
