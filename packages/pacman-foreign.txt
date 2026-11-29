@@ -4,6 +4,7 @@ brave-bin
 breeze-plus
 darkly-bin
 dpibreak
+dpibreak-debug
 gtksourceviewmm
 html2markdown
 illogical-impulse-audio

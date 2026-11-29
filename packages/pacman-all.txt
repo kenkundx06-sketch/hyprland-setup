@@ -46,7 +46,7 @@ bluez-libs 5.88-1
 bluez-qt 6.32.0-1
 bluez-utils 5.88-1
 boost-libs 1.92.0-2
-brave-bin 1:1.100.58-1
+brave-bin 1:1.100.59-1
 breeze 6.8.3-1
 breeze-cursors 6.8.3-1
 breeze-icons 6.32.0-1
@@ -86,7 +86,7 @@ cronie 1.7.2-2
 cryptsetup 2.8.9-1
 curl 8.23.0-2
 cxx-rust-cssparser 1.1.0-1
-darkly-bin 0.5.45-1
+darkly-bin 0.5.49-1
 dart-sass 1.108.2-1
 dav1d 1.5.5-1
 db5.3 5.3.28-7
@@ -106,7 +106,8 @@ diffutils 3.12-2
 dkms 3.4.5-1
 dolphin 26.08.3-1
 double-conversion 3.4.0-1
-dpibreak 0.6.2-1
+dpibreak 0.6.2-2
+dpibreak-debug 0.6.2-2
 duktape 2.7.0-7
 e2fsprogs 1.47.4-1
 easyeffects 8.3.3-1

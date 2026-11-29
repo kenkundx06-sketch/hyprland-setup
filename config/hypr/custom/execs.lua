@@ -18,7 +18,10 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("sleep 18 && $HOME/.local/bin/ferdium-tray-refresh")
   -- Vá cổng kiểm tra visibility/PWA trong webview Messenger để tin nhắn vẫn
   -- báo cả khi cửa sổ Ferdium đang mở (không cần thu xuống tray).
-  hl.exec_cmd("sleep 22 && pgrep -f '^node /home/link/.local/bin/ferdium-force-notify' >/dev/null || node $HOME/.local/bin/ferdium-force-notify.mjs >> $HOME/.local/state/ferdium-force-notify.log 2>&1")
+  -- Đồng thời chặn TikTok tự phát video khi webview mới load/chạy nền.
+  -- Chạy trước Ferdium (10s) và tự chờ cổng debug mở, để bắt webview ngay khi
+  -- TikTok vừa tạo — tránh cảnh video tự phát vài giây đầu.
+  hl.exec_cmd("sleep 10 && pgrep -f '^node /home/link/.local/bin/ferdium-force-notify' >/dev/null || node $HOME/.local/bin/ferdium-force-notify.mjs >> $HOME/.local/state/ferdium-force-notify.log 2>&1")
   -- Video wallpaper: do live-wallpaper.service tự chờ compositor sẵn sàng rồi chạy.
   -- (Trước đây restart ở đây làm mpvpaper bị kill + khởi động lại ngay lúc login.)
 end)

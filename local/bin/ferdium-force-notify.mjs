@@ -490,11 +490,69 @@ const GMAIL = `
   } catch (e) {}
 `;
 
+const TIKTOK = `
+  try {
+    if (typeof window.__fpnTiktokAllow === 'undefined') window.__fpnTiktokAllow = false;
+
+    if (!window.__fpnTiktokGesture) {
+      window.__fpnTiktokGesture = true;
+      ['pointerdown','mousedown','touchstart','keydown','wheel'].forEach(function (ev) {
+        window.addEventListener(ev, function () { window.__fpnTiktokAllow = true; }, true);
+      });
+    }
+
+    var ttPause = function () {
+      if (window.__fpnTiktokAllow) return;
+      var vids = document.querySelectorAll('video');
+      for (var i = 0; i < vids.length; i++) {
+        try { vids[i].autoplay = false; } catch (e) {}
+        try { if (!vids[i].paused) vids[i].pause(); } catch (e) {}
+      }
+    };
+
+    if (!window.__fpnTiktok) {
+      window.__fpnTiktok = true;
+      var ttOrigPlay = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (!window.__fpnTiktokAllow) {
+          try { this.pause(); } catch (e) {}
+          return Promise.resolve();
+        }
+        return ttOrigPlay.apply(this, arguments);
+      };
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          window.__fpnTiktokAllow = false;
+          var vids = document.querySelectorAll('video');
+          for (var i = 0; i < vids.length; i++) { try { vids[i].pause(); } catch (e) {} }
+        }
+      });
+    }
+
+    var ttScheduled = false;
+    var ttSchedule = function () {
+      if (ttScheduled) return;
+      ttScheduled = true;
+      setTimeout(function () { ttScheduled = false; ttPause(); }, 400);
+    };
+    if (!window.__fpnTiktokObs) {
+      window.__fpnTiktokObs = new MutationObserver(ttSchedule);
+      window.__fpnTiktokObs.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    ttPause();
+    setTimeout(ttPause, 500);
+    setTimeout(ttPause, 1500);
+    setTimeout(ttPause, 3000);
+  } catch (e) {}
+`;
+
 const APPS = [
   { name: 'messenger', match: 'facebook.com/messages', body: MESSENGER },
   { name: 'zalo', match: 'chat.zalo.me', body: ZALO },
   { name: 'outlook', match: 'outlook.cloud.microsoft', body: OUTLOOK },
   { name: 'gmail', match: 'mail.google.com', body: GMAIL },
+  { name: 'tiktok', match: 'tiktok.com', body: TIKTOK },
 ];
 
 const makeInject = body => `(() => {\n${DEDUPE}\n${body}\n})();`;
