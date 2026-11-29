@@ -110,11 +110,44 @@ Variants {
 
         // Hyprland đôi khi giữ surface nền ở alpha 0 nếu nó được map trong lúc
         // có cửa sổ toàn màn hình che mất, làm đồng hồ/widget trên desktop biến
-        // mất dù video wallpaper vẫn chạy. Unmap rồi map lại để vẽ lại surface.
+        // mất dù video wallpaper vẫn chạy. Khi đó mới unmap/map lại để vẽ lại
+        // surface; nếu alpha bình thường thì bỏ qua để không nháy hình nền.
         Timer {
             id: bgRemapRestoreTimer
             interval: 80
             onTriggered: bgRoot.visible = true
+        }
+        Process {
+            id: bgLayerAlphaCheck
+            command: ["hyprctl", "layers", "-j"]
+            running: false
+            stdout: StdioCollector {
+                id: bgLayerAlphaOut
+                onStreamFinished: {
+                    let alpha = null;
+                    try {
+                        const data = JSON.parse(bgLayerAlphaOut.text);
+                        const mon = bgRoot.monitor?.name ?? modelData.name;
+                        const levels = data?.[mon]?.levels ?? {};
+                        for (const key in levels) {
+                            for (const layer of levels[key]) {
+                                if (layer.namespace === "quickshell:background") {
+                                    alpha = layer.alpha;
+                                    break;
+                                }
+                            }
+                            if (alpha !== null) break;
+                        }
+                    } catch (e) {
+                        console.error("[Background] Không đọc được layer alpha:", e);
+                    }
+                    if (alpha !== null && alpha <= 0.001) {
+                        console.info("[Background] surface kẹt alpha 0 -> remap");
+                        bgRoot.visible = false;
+                        bgRemapRestoreTimer.restart();
+                    }
+                }
+            }
         }
         Timer {
             id: bgRemapDelayTimer
@@ -122,8 +155,8 @@ Variants {
             onTriggered: {
                 if (GlobalStates.screenLocked || bgRoot.hiddenForFullscreen) return
                 if (!bgRoot.visible) return
-                bgRoot.visible = false
-                bgRemapRestoreTimer.restart()
+                bgLayerAlphaCheck.running = false
+                bgLayerAlphaCheck.running = true
             }
         }
         onHiddenForFullscreenChanged: {

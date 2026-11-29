@@ -116,7 +116,8 @@
             "widgetsFactor": 1.2,
             "workspaceZoom": 1.07
         },
-        "screenList": [],
+        "screenList": [
+        ],
         "showBlur": false,
         "showGrid": true,
         "showSnapLines": true,
@@ -241,7 +242,8 @@
                 "y": 72,
                 "z": 180
             },
-            "menuHidden": [],
+            "menuHidden": [
+            ],
             "notes": {
                 "enable": false,
                 "placementStrategy": "free",
@@ -260,7 +262,8 @@
             "shadow": false,
             "sticker": {
                 "enable": false,
-                "items": [],
+                "items": [
+                ],
                 "outlineColor": "#ffffff",
                 "outlineWidth": 8,
                 "path": "",
@@ -416,7 +419,8 @@
             "style": "filled",
             "swapWarningThreshold": 85
         },
-        "screenList": [],
+        "screenList": [
+        ],
         "showBackground": true,
         "showFrame": false,
         "tooltips": {
@@ -445,12 +449,14 @@
             "fetchInterval": 10,
             "useUSCS": true
         },
-        "widgetStyles": [],
+        "widgetStyles": [
+        ],
         "workspaces": {
             "alwaysShowNumbers": true,
             "indicatorStyle": "dot",
             "monochromeIcons": true,
-            "numberMap": [],
+            "numberMap": [
+            ],
             "showAppIcons": true,
             "showNumberDelay": 300,
             "shown": 5,
@@ -495,7 +501,8 @@
         "hoverToReveal": true,
         "iconSize": 58,
         "iconSpacing": 0,
-        "ignoredAppRegexes": [],
+        "ignoredAppRegexes": [
+        ],
         "magnification": 1.8,
         "magnify": true,
         "monochromeIcons": false,
@@ -533,7 +540,8 @@
             "enable": true
         },
         "autostartApps": {
-            "apps": [],
+            "apps": [
+            ],
             "enable": false
         },
         "decoration": {
@@ -736,7 +744,8 @@
         "savePath": ""
     },
     "search": {
-        "clipboardPins": [],
+        "clipboardPins": [
+        ],
         "clipboardPreviewPopup": false,
         "engineBaseUrl": "https://www.google.com/search?q=",
         "excludedSites": [
@@ -766,7 +775,8 @@
         "animationSpeed": 1,
         "borderColor": "layer0Border",
         "borderSize": 0,
-        "collapsedSections": [],
+        "collapsedSections": [
+        ],
         "style": "dashboard"
     },
     "sidebar": {
@@ -817,7 +827,7 @@
             "soundVolume": 100
         },
         "keepRightSidebarLoaded": true,
-        "leftLastPage": "ai",
+        "leftLastPage": "media",
         "leftRememberPage": true,
         "media": {
             "artColors": false,
