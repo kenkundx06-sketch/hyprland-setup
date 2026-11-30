@@ -2,23 +2,28 @@
 # power-eco.sh — chế độ tiết kiệm pin cho Hyprland.
 #
 # Khi rút sạc:  tắt blur, giảm fps cho cửa sổ không focus, hạ profile CPU,
+#               hạ độ sáng màn hình về trần ECO_MAX_BRIGHTNESS_PCT,
 #               tắt Bluetooth nếu không có thiết bị nào đang kết nối.
-# Khi cắm sạc:  trả lại toàn bộ như cũ.
+# Khi cắm sạc:  trả lại toàn bộ như cũ (kể cả độ sáng đã lưu).
 #
 # Dùng:
 #   power-eco.sh            # áp theo trạng thái sạc hiện tại
 #   power-eco.sh --toggle   # đảo tay, giữ nguyên cho tới lần đổi sạc kế tiếp
 #   power-eco.sh --status   # in trạng thái
 #
-# Chỉnh nhanh: sửa 2 biến dưới đây rồi lưu.
+# Chỉnh nhanh: sửa mấy biến dưới đây rồi lưu.
 ECO_DISABLE_BLUR=1
 ECO_DISABLE_BT=1
+# Khi chạy pin, hạ độ sáng xuống tối đa mức này (%). Đặt 0 để tắt.
+# Đo thực tế: 100% -> 21.2 W, 50% -> 19.5 W, 30% -> 18.4 W.
+ECO_MAX_BRIGHTNESS_PCT=30
 
 set -u
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/power-eco"
 MODE_FILE="$STATE_DIR/mode"       # "eco" | "normal"
 PIN_FILE="$STATE_DIR/pinned"      # có file = đang bị ghim tay
+BRI_FILE="$STATE_DIR/brightness"  # độ sáng đã lưu trước khi hạ (nếu có)
 mkdir -p "$STATE_DIR"
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$STATE_DIR/log"; }
@@ -39,6 +44,21 @@ bt_connected() {
     bluetoothctl devices Connected 2>/dev/null | grep -q '^Device '
 }
 
+# Đặt profile CPU và xác nhận lại. Ngay lúc rút sạc, request đôi khi bị
+# power-profiles-daemon bỏ qua (race với upower) -> thử lại vài lần.
+set_profile() {
+    local want="$1" i=0
+    command -v powerprofilesctl >/dev/null || return 0
+    while [ "$i" -lt 3 ]; do
+        powerprofilesctl set "$want" >/dev/null 2>&1
+        [ "$(powerprofilesctl get 2>/dev/null)" = "$want" ] && return 0
+        i=$((i + 1))
+        sleep 0.4
+    done
+    log "profile=$want thất bại (đang là $(powerprofilesctl get 2>/dev/null))"
+    return 1
+}
+
 apply_eco() {
     local on="$1"
     if hypr_ready; then
@@ -55,12 +75,33 @@ apply_eco() {
     fi
 
     if [ "$on" = "1" ]; then
-        command -v powerprofilesctl >/dev/null && powerprofilesctl set power-saver >/dev/null 2>&1
+        # Hạ độ sáng về mức trần cho phép. Chỉ lưu/đổi khi đang sáng hơn trần,
+        # và chỉ một lần mỗi lần rút sạc -> người dùng tự chỉnh sau đó thì
+        # script không kéo lại, tránh cảm giác "bị giành" độ sáng.
+        if [ "$ECO_MAX_BRIGHTNESS_PCT" -gt 0 ] && command -v brightnessctl >/dev/null; then
+            local max cur cap
+            max=$(brightnessctl max 2>/dev/null)
+            cur=$(brightnessctl get 2>/dev/null)
+            if [ -n "${max:-}" ] && [ -n "${cur:-}" ] && [ "$max" -gt 0 ]; then
+                cap=$((max * ECO_MAX_BRIGHTNESS_PCT / 100))
+                if [ "$cur" -gt "$cap" ] && [ ! -e "$BRI_FILE" ]; then
+                    echo "$cur" > "$BRI_FILE"
+                    brightnessctl set "$cap" >/dev/null 2>&1
+                fi
+            fi
+        fi
+        set_profile power-saver
         if [ "$ECO_DISABLE_BT" = "1" ] && ! bt_connected; then
             rfkill block bluetooth >/dev/null 2>&1
         fi
     else
-        command -v powerprofilesctl >/dev/null && powerprofilesctl set balanced >/dev/null 2>&1
+        if [ -e "$BRI_FILE" ] && command -v brightnessctl >/dev/null; then
+            local b
+            b=$(cat "$BRI_FILE" 2>/dev/null)
+            [ -n "${b:-}" ] && brightnessctl set "$b" >/dev/null 2>&1
+            rm -f "$BRI_FILE"
+        fi
+        set_profile balanced
         rfkill unblock bluetooth >/dev/null 2>&1
     fi
 }
