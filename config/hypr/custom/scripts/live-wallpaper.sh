@@ -302,10 +302,18 @@ case "${1:-watch}" in
     LOCK_RESUMED=()
     trap 'log "watch: nhận TERM/INT, dừng mpvpaper"; pkill -x mpvpaper 2>/dev/null; exit 0' TERM INT
     last_video_check=0
+    last_shell_check=0
+    is_mac=0
     while :; do
-      now=$(date +%s)
+      # $SECONDS là biến dựng sẵn của bash: khỏi spawn `date` mỗi vòng.
+      now=$SECONDS
+      # Chỉ đọc file trạng thái shell mỗi 5 giây (trước đây spawn `tr` mỗi giây).
+      if [ $((now - last_shell_check)) -ge 5 ]; then
+        last_shell_check=$now
+        if using_macshell; then is_mac=1; else is_mac=0; fi
+      fi
       # MacShell dùng ảnh tĩnh (awww): không phát video để khỏi ngốn GPU / gây giật
-      if using_macshell; then
+      if [ "$is_mac" -eq 1 ]; then
         if pgrep -x mpvpaper >/dev/null 2>&1; then
           log "watch: đang ở MacShell -> dừng mpvpaper"
           pkill -x mpvpaper 2>/dev/null
@@ -345,8 +353,13 @@ case "${1:-watch}" in
         fi
       fi
 
-      # Đang chờ resume video (EMPTY_AT) thì canh nhịp ngắn hơn cho đúng mốc
-      if [ "${#EMPTY_AT[@]}" -gt 0 ]; then sleep 0.2; else sleep 1; fi
+      # Đang chờ resume video (EMPTY_AT) thì canh nhịp ngắn hơn cho đúng mốc.
+      # Không có video (ảnh tĩnh) thì ngủ lâu hơn để giảm đánh thức CPU,
+      # có video đang phát thì giữ nhịp 1 giây để pause/resume kịp.
+      if [ "${#EMPTY_AT[@]}" -gt 0 ]; then sleep 0.2
+      elif [ -n "$cur" ]; then sleep 1
+      else sleep 3
+      fi
     done
     ;;
   *) echo "Dùng: $0 {watch|start|stop|status}"; exit 1 ;;

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# brightness-power-test — đo mức tiêu thụ thực tế ở vài mức sáng màn hình.
+#
+# Chỉ chạy được khi đang dùng pin (cắm sạc thì không đo được dòng xả).
+# Tự lưu độ sáng hiện tại, đo lần lượt 100% / 50% / 30% (mỗi mức 60 giây),
+# rồi trả lại đúng mức cũ. Không đổi gì khác.
+#
+# Dùng:  brightness-power-test            # thang mặc định 100/50/30
+#        brightness-power-test 60 40 20   # thang tuỳ chọn (phần trăm)
+set -u
+
+B=/sys/class/power_supply/BAT0
+BL=/sys/class/backlight/intel_backlight
+command -v brightnessctl >/dev/null || { echo "Thiếu brightnessctl"; exit 1; }
+[ -r "$B/power_now" ] || { echo "Không đọc được pin ($B)"; exit 1; }
+
+ac=0
+for a in /sys/class/power_supply/A{C,DP}*; do
+    [ -r "$a/online" ] || continue
+    [ "$(cat "$a/online" 2>/dev/null)" = "1" ] && ac=1
+done
+if [ "$ac" = "1" ]; then
+    echo "Đang cắm sạc — rút sạc ra rồi chạy lại để đo dòng xả."
+    exit 0
+fi
+
+SECS=${SECS:-60}
+old=$(brightnessctl -m get 2>/dev/null | cut -d, -f2)
+old=${old:-$(cat "$BL/brightness")}
+
+restore() {
+    brightnessctl -s set "$old" >/dev/null 2>&1 || echo "$old" > "$BL/brightness" 2>/dev/null
+    echo
+    echo "Đã trả độ sáng về $old."
+}
+trap restore EXIT INT TERM
+
+levels=("$@")
+[ "${#levels[@]}" -gt 0 ] || levels=(100 50 30)
+
+max=$(cat "$BL/max_brightness")
+echo "Pin hiện tại: $(awk -v e="$(cat "$B/energy_now")" -v f="$(cat "$B/energy_full")" \
+    'BEGIN{printf "%.1f/%.1f Wh", e/1e6, f/1e6}')"
+echo "Mỗi mức đo ${SECS}s. Đừng thao tác nhiều để kết quả ổn định."
+echo
+printf '%-8s %-12s %s\n' "Độ sáng" "Công suất" "Ước tính còn lại"
+printf '%-8s %-12s %s\n' "-------" "---------" "----------------"
+
+for pct in "${levels[@]}"; do
+    val=$((max * pct / 100))
+    brightnessctl -s set "$val" >/dev/null 2>&1
+    sleep 5                      # để panel ổn định
+    n=0; sum=0
+    end=$((SECONDS + SECS))
+    while [ $SECONDS -lt $end ]; do
+        p=$(cat "$B/power_now" 2>/dev/null || echo 0)
+        sum=$((sum + p)); n=$((n + 1)); sleep 2
+    done
+    [ "$n" -gt 0 ] || n=1
+    avg=$((sum / n))
+    eta=$(awk -v e="$(cat "$B/energy_now")" -v p="$avg" 'BEGIN{
+        if (p <= 0) { print "-"; exit }
+        h = e / p; printf "~%dh%02d", int(h), int((h - int(h)) * 60)
+    }')
+    awk -v pct="$pct" -v w="$avg" -v eta="$eta" \
+        'BEGIN{printf "%-8s %-12s %s\n", pct "%", sprintf("%.1f W", w/1e6), eta}'
+done
+
+restore
+trap - EXIT
+echo
+echo "Gợi ý: chênh lệch giữa 100% và 30% chính là phần tiết kiệm được"
+echo "nếu bạn chấp nhận màn hình tối hơn khi dùng pin."

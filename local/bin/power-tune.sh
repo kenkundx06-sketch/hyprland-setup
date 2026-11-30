@@ -62,9 +62,11 @@ say "Ghi cấu hình"
 cat > "$APPLY" <<'EOF'
 #!/bin/sh
 # Áp tham số tiết kiệm pin lúc khởi động (do power-tune.service gọi).
-[ -w /sys/module/pcie_aspm/parameters/policy ] && echo powersave > /sys/module/pcie_aspm/parameters/policy
-[ -w /sys/module/workqueue/parameters/power_efficient ] && echo Y > /sys/module/workqueue/parameters/power_efficient
-[ -w /sys/module/snd_hda_intel/parameters/power_save ] && echo 1 > /sys/module/snd_hda_intel/parameters/power_save
+# Một số máy/BIOS khoá sẵn ASPM hoặc workqueue ở chế độ chỉ đọc ->
+# bỏ qua lặng lẽ thay vì ghi lỗi vào journal mỗi lần khởi động.
+{ echo powersave > /sys/module/pcie_aspm/parameters/policy; } 2>/dev/null || true
+{ echo Y > /sys/module/workqueue/parameters/power_efficient; } 2>/dev/null || true
+{ echo 1 > /sys/module/snd_hda_intel/parameters/power_save; } 2>/dev/null || true
 exit 0
 EOF
 chmod 755 "$APPLY"
