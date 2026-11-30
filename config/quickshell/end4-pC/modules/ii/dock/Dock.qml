@@ -83,11 +83,14 @@ Scope {
                     return true
                 if (fullscreenOnThisMonitor)
                     return Config.options?.dock.hoverToReveal && dockMouseArea.containsMouse
+                // Dock chỉ hiện khi rê chuột tới mép dưới (hoặc ghim tay),
+                // không tự bật ra khi bấm ra desktop.
                 return root.pinned
-                    || (Config.options?.dock.hoverToReveal && (dockMouseArea.containsMouse || GlobalStates.isFrameHovered(dockRoot.screen?.name, dockRoot.position)))
+                    || (Config.options?.dock.hoverToReveal
+                        && (dockMouseArea.containsMouse
+                            || GlobalStates.isFrameHovered(dockRoot.screen?.name, dockRoot.position)))
                     || activeApps.requestDockShow
                     || dragSlots.requestDockShow
-                    || (!ToplevelManager.activeToplevel?.activated)
             }
 
             exclusiveZone: (root.pinned && !fullscreenOnThisMonitor)
