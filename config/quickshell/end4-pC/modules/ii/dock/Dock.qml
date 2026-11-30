@@ -62,7 +62,7 @@ Scope {
             readonly property bool macos: DockStyle.magnifying
             readonly property bool hug: Config.options.dock.style === "hug"
             readonly property string position: modelData.position
-            readonly property bool glassHug: hug && Config.options.dock.showBackground && Config.options.background.widgets.glass.enable
+            readonly property bool glassHug: hug && Config.options.dock.showBackground && Config.options.background.widgets.glass.enable && !LowEffects.enabled
             readonly property real hugFlare: glassHug ? Appearance.rounding.screenRounding : 0
             readonly property bool vertical: position !== "bottom"
             readonly property real gap: Appearance.sizes.hyprlandGapsOut
@@ -72,7 +72,7 @@ Scope {
                 : Appearance.getColorFromName(Config.options.dock.backgroundColor)
             // MacShell's Dock has no dark outline: the edge light and the side
             // hairline come from the glass shader itself.
-            readonly property bool glassDock: Config.options.dock.showBackground && Config.options.background.widgets.glass.enable
+            readonly property bool glassDock: Config.options.dock.showBackground && Config.options.background.widgets.glass.enable && !LowEffects.enabled
             readonly property real borderWidth: (Config.options.dock.showBackground && Config.options.dock.showBorder && !hug && !glassDock) ? Config.options.dock.borderWidth : 0
 
             property var monitor: WM.monitorFor(modelData.screen)
@@ -226,7 +226,7 @@ Scope {
                                 flareLeft: dockRoot.hugFlare
                                 flareRight: dockRoot.hugFlare
                                 edge: dockRoot.position === "left" ? 2 : dockRoot.position === "right" ? 3 : 1
-                                glassEnabled: (parent?.color.a ?? 0) > 0
+                                glassEnabled: ((parent?.color.a ?? 0) > 0) && !LowEffects.enabled
                                 cardRadius: parent?.radius ?? 0
                                 tint: parent?.color ?? 'transparent'
                                 dockStyle: true

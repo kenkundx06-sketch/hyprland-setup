@@ -24,9 +24,9 @@ while :; do
         last="$now"
         ticks=0
     else
-        # Mỗi 5 phút áp lại phòng khi Hyprland reload config làm mất blur/fps.
+        # Mỗi 1 phút áp lại phòng khi Hyprland reload config làm mất blur/fps.
         ticks=$((ticks + 1))
-        if [ "$ticks" -ge 30 ]; then
+        if [ "$ticks" -ge 6 ]; then
             "$SCRIPT" --reapply
             ticks=0
         fi

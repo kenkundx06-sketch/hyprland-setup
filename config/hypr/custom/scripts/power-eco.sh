@@ -24,6 +24,8 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/power-eco"
 MODE_FILE="$STATE_DIR/mode"       # "eco" | "normal"
 PIN_FILE="$STATE_DIR/pinned"      # có file = đang bị ghim tay
 BRI_FILE="$STATE_DIR/brightness"  # độ sáng đã lưu trước khi hạ (nếu có)
+# Cờ cho quickshell (Dock): 1 = tắt phóng to icon + lớp kính của dock.
+LOWFX_FILE="$STATE_DIR/low-effects"
 mkdir -p "$STATE_DIR"
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$STATE_DIR/log"; }
@@ -91,7 +93,11 @@ apply_eco() {
             fi
         fi
         set_profile power-saver
-        if [ "$ECO_DISABLE_BT" = "1" ] && ! bt_connected; then
+        # Dock: tắt phóng to icon + lớp kính (shader capture 60fps của dock).
+        echo 1 > "$LOWFX_FILE"
+        if [ "$ECO_DISABLE_BT" = "1" ] \
+            && ! rfkill list bluetooth 2>/dev/null | grep -q "Soft blocked: yes" \
+            && ! bt_connected; then
             rfkill block bluetooth >/dev/null 2>&1
         fi
     else
@@ -102,6 +108,8 @@ apply_eco() {
             rm -f "$BRI_FILE"
         fi
         set_profile balanced
+        # Trả hiệu ứng dock về bình thường.
+        echo 0 > "$LOWFX_FILE"
         rfkill unblock bluetooth >/dev/null 2>&1
     fi
 }
@@ -118,11 +126,12 @@ set_mode() {
 
 case "${1:-}" in
     --status)
-        printf 'mode=%s ac=%s profile=%s blur=%s pinned=%s\n' \
+        printf 'mode=%s ac=%s profile=%s blur=%s dock=%s pinned=%s\n' \
             "$(current_mode)" \
             "$(ac_online && echo yes || echo no)" \
             "$(powerprofilesctl get 2>/dev/null || echo '?')" \
             "$(hyprctl getoption decoration:blur:enabled 2>/dev/null | awk '/^bool:/{print $2}')" \
+            "$([ "$(cat "$LOWFX_FILE" 2>/dev/null)" = "1" ] && echo simple || echo full)" \
             "$([ -e "$PIN_FILE" ] && echo yes || echo no)"
         ;;
     --toggle)
