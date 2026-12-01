@@ -1,12 +1,14 @@
+[Added Associations]
+text/csv=brave-browser.desktop;
+x-scheme-handler/ferdium=ferdium.desktop;
+x-scheme-handler/web+msteams=teams-for-linux.desktop;
+
 [Default Applications]
+text/csv=brave-browser.desktop;
 text/html=google-chrome.desktop
+x-scheme-handler/about=google-chrome.desktop
+x-scheme-handler/ferdium=ferdium.desktop
 x-scheme-handler/http=google-chrome.desktop
 x-scheme-handler/https=google-chrome.desktop
-x-scheme-handler/about=google-chrome.desktop
 x-scheme-handler/unknown=google-chrome.desktop
 x-scheme-handler/web+msteams=teams-for-linux.desktop
-x-scheme-handler/ferdium=ferdium.desktop
-
-[Added Associations]
-x-scheme-handler/web+msteams=teams-for-linux.desktop;
-x-scheme-handler/ferdium=ferdium.desktop;

@@ -48,6 +48,7 @@ lavat
 less
 lib32-nvidia-utils
 lib32-vulkan-intel
+libreoffice-fresh
 libva-utils
 linux
 linux-firmware

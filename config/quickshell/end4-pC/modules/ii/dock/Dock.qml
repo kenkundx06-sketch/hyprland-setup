@@ -131,10 +131,7 @@ Scope {
                 Region { item: riseArea }
             }
 
-            // Chế độ pin: tắt phóng to icon nhưng GIỮ nguyên bố cục/chiều cao
-            // cửa sổ dock. Nếu đổi cả DockStyle.magnifying thì dock bị đổi
-            // kiểu neo + chiều cao ngay lúc rút sạc, gây lệch/nửa chừng.
-            readonly property bool magnifyHover: DockStyle.magnifying && !LowEffects.enabled && (dockMouseArea.containsMouse || riseArea.containsMouse)
+            readonly property bool magnifyHover: DockStyle.magnifying && (dockMouseArea.containsMouse || riseArea.containsMouse)
             property real magnifyAmp: dockRoot.magnifyHover ? 1 : 0
 
             Behavior on magnifyAmp {
@@ -146,7 +143,7 @@ Scope {
             }
 
             function updatePointer(item, mouseX) {
-                if (!DockStyle.magnifying || LowEffects.enabled) return;
+                if (!DockStyle.magnifying) return;
                 DockMagnify.window = dockRoot;
                 DockMagnify.amplitude = dockRoot.magnifyAmp;
                 DockMagnify.pointer = item.mapToItem(null, mouseX, 0).x;
@@ -154,7 +151,7 @@ Scope {
 
             MouseArea {
                 id: riseArea
-                enabled: DockStyle.magnifying && !LowEffects.enabled
+                enabled: DockStyle.magnifying
                 hoverEnabled: true
                 acceptedButtons: Qt.NoButton
                 x: dockMouseArea.x
@@ -244,7 +241,7 @@ Scope {
                             anchors.bottomMargin: dockRoot.position === "bottom" ? dockRoot.gap : 0
                             anchors.leftMargin: dockRoot.macos ? -DockMagnify.totalExtra / 2 : (dockRoot.position === "left" ? dockRoot.gap : dockRoot.position === "right" ? dockRoot.shadowMargin : 0)
                             anchors.rightMargin: dockRoot.macos ? -DockMagnify.totalExtra / 2 : (dockRoot.position === "right" ? dockRoot.gap : dockRoot.position === "left" ? dockRoot.shadowMargin : 0)
-                            color: LowEffects.enabled ? "#ff0000" : (Config.options.dock.showBackground ? dockRoot.backgroundColor : "transparent")
+                            color: Config.options.dock.showBackground ? dockRoot.backgroundColor : "transparent"
                             border.width: dockRoot.borderWidth
                             border.color: Appearance.getColorFromName(Config.options.dock.borderColor)
                             radius: Config.options.dock.radius
