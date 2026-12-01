@@ -55,10 +55,10 @@ Item {
             delegate: DockAppButton {
                 required property var modelData
                 appToplevel: modelData
+                // No extra side margin: the active-app row must use exactly the
+                // same icon-to-icon gap as the pinned row (iconSpacing).
                 Layout.topMargin: DockStyle.mTop(DockStyle.pinnedInnerMargin, 0)
                 Layout.bottomMargin: DockStyle.mBottom(DockStyle.pinnedInnerMargin, 0)
-                Layout.leftMargin: DockStyle.mLeft(DockStyle.pinnedInnerMargin, 0)
-                Layout.rightMargin: DockStyle.mRight(DockStyle.pinnedInnerMargin, 0)
                 appListRoot: root.appListRoot ?? appListBridge
                 contextMenu: root.contextMenu
                 innerInset: DockStyle.iconInset

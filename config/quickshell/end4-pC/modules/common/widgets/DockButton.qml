@@ -25,6 +25,11 @@ RippleButton {
     rightInset: DockStyle.mRight(innerInset, outerInset)
     implicitWidth: naturalWidth
     buttonRadius: Appearance.rounding.normal
+    // QQC2 Button applies the style's default padding to contentItem, which
+    // shrank every dock icon well below its cell (the artwork then floated in
+    // a puddle of empty space and the row looked far apart). The dock cell is
+    // sized by iconSize/spacing, so the content must fill it completely.
+    padding: 0
 
     transformOrigin: Item.Bottom
     scale: root.magnifyActive && root.magnifyValue ? root.magnifyValue.scale : 1
