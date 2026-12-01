@@ -24,7 +24,7 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/power-eco"
 MODE_FILE="$STATE_DIR/mode"       # "eco" | "normal"
 PIN_FILE="$STATE_DIR/pinned"      # có file = đang bị ghim tay
 BRI_FILE="$STATE_DIR/brightness"  # độ sáng đã lưu trước khi hạ (nếu có)
-# Cờ cho quickshell (Dock): 1 = tắt phóng to icon + lớp kính của dock.
+# Cờ cho quickshell (Dock): 1 = tắt phóng to icon (giữ nguyên nền/kính của dock).
 LOWFX_FILE="$STATE_DIR/low-effects"
 mkdir -p "$STATE_DIR"
 
@@ -93,7 +93,7 @@ apply_eco() {
             fi
         fi
         set_profile power-saver
-        # Dock: tắt phóng to icon + lớp kính (shader capture 60fps của dock).
+        # Dock: tắt phóng to icon; nền/kính của dock vẫn giữ nguyên.
         echo 1 > "$LOWFX_FILE"
         if [ "$ECO_DISABLE_BT" = "1" ] \
             && ! rfkill list bluetooth 2>/dev/null | grep -q "Soft blocked: yes" \
