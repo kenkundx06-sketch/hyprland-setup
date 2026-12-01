@@ -499,11 +499,11 @@
         "height": 52,
         "hoverRegionHeight": 2,
         "hoverToReveal": true,
-        "iconSize": 58,
-        "iconSpacing": 0,
+        "iconSize": 52,
+        "iconSpacing": 4,
         "ignoredAppRegexes": [
         ],
-        "magnification": 1.8,
+        "magnification": 1.7,
         "magnify": true,
         "monochromeIcons": false,
         "pinnedApps": [
@@ -522,8 +522,8 @@
         ],
         "pinnedOnStartup": false,
         "position": "bottom",
-        "radius": 36,
-        "showAppsButton": false,
+        "radius": 32,
+        "showAppsButton": true,
         "showBackground": true,
         "showBorder": true,
         "showMedia": false,
@@ -846,7 +846,7 @@
         },
         "quickToggles": {
             "android": {
-                "columns": 5,
+                "columns": 7,
                 "toggles": [
                     {
                         "size": 2,
@@ -879,6 +879,22 @@
                     {
                         "size": 1,
                         "type": "nightLight"
+                    },
+                    {
+                        "size": 1,
+                        "type": "screenSnip"
+                    },
+                    {
+                        "size": 1,
+                        "type": "notifications"
+                    },
+                    {
+                        "size": 1,
+                        "type": "audio"
+                    },
+                    {
+                        "size": 1,
+                        "type": "mic"
                     }
                 ]
             },

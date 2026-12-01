@@ -58,8 +58,8 @@ Item {
     readonly property real split: dockStyle ? 0.06 : 0.065
     // Blur radius in px
     property real haze: 5.0
-    readonly property real vividness: dockStyle ? 1.4 : 1.75
-    readonly property real sheen: dockStyle ? 0.25 : 0.55
+    readonly property real vividness: dockStyle ? 1.25 : 1.75
+    readonly property real sheen: dockStyle ? 0.09 : 0.55
     property real flareLeft: 0
     property real flareRight: 0
     property real hangLeft: 0
@@ -71,7 +71,9 @@ Item {
     // Room around the glass in the backdrop capture. Without it, refraction
     // samples outside the capture rect and gets clamped to its edge, which
     // makes the rim look flat instead of bending the wallpaper.
-    readonly property real captureMargin: Math.ceil(Math.min(64, root.pull * 1.2 + root.haze * 1.6 + 4))
+    readonly property real captureMargin: root.dockStyle
+        ? 64
+        : Math.ceil(Math.min(64, root.pull * 1.2 + root.haze * 1.6 + 4))
 
     // Re-render the backdrop capture every frame while the surface is moving,
     // then stop. The backdrop is a still wallpaper, so a live capture on a

@@ -13,6 +13,11 @@ Item {
     property bool active: false
     property real iconSize: DockStyle.iconSize
     property bool monochrome: Config.options.dock.monochromeIcons
+    // MacShell draws each Dock glyph at 85% of its icon cell, which is what
+    // gives its Dock the roomy macOS look (the cell stays full size, the
+    // artwork inside it does not). Match it so the icons sit in the glass
+    // pill exactly like the reference.
+    readonly property real glyphSize: Math.round(root.iconSize * 0.85)
 
     Loader {
         id: iconImageLoader
@@ -23,7 +28,7 @@ Item {
         }
         sourceComponent: IconImage {
             source: root.iconSource
-            implicitSize: root.iconSize
+            implicitSize: root.glyphSize
         }
     }
 

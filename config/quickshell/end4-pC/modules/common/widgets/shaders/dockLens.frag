@@ -194,7 +194,7 @@ void main() {
     // instead of going fully clear. 0.40 (was 0.22) so the Dock stays dark
     // over a bright wallpaper instead of turning into a light grey slab —
     // raise toward 0.5 for a more solid slab, lower for more transparency.
-    float tintA = max(wash.a, 0.40);
+    float tintA = max(wash.a, 0.22);
     col = mix(col, tintC, clamp(tintA * adapt, 0.0, 1.0));
     col += mix(0.055, 0.020, dark);
 
