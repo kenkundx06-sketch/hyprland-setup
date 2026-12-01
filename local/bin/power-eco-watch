@@ -1,35 +1,29 @@
 #!/usr/bin/env bash
-# power-eco-watch — theo dõi sạc/pin và gọi power-eco.sh.
+# power-eco-watch — theo dõi power profile (power-profiles-daemon) và gọi
+# power-eco.sh: power-saver = eco, balanced/performance = bình thường.
 # Chạy như systemd user service: power-eco.service
 set -u
 
 SCRIPT="$HOME/.config/hypr/custom/scripts/power-eco.sh"
 [ -x "$SCRIPT" ] || exit 0
 
-ac_state() {
-    local a
-    for a in /sys/class/power_supply/A{C,DP}*; do
-        [ -r "$a/online" ] || continue
-        [ "$(cat "$a/online" 2>/dev/null)" = "1" ] && { echo 1; return; }
-    done
-    echo 0
-}
+profile() { powerprofilesctl get 2>/dev/null || echo ""; }
 
 last=""
 ticks=0
 while :; do
-    now="$(ac_state)"
+    now="$(profile)"
     if [ "$now" != "$last" ]; then
-        "$SCRIPT" --auto
+        [ -n "$now" ] && "$SCRIPT" --profile "$now"
         last="$now"
         ticks=0
     else
-        # Mỗi 1 phút áp lại phòng khi Hyprland reload config làm mất blur/fps.
+        # Mỗi ~1 phút áp lại phòng khi Hyprland reload config làm mất blur/fps.
         ticks=$((ticks + 1))
-        if [ "$ticks" -ge 6 ]; then
+        if [ "$ticks" -ge 12 ]; then
             "$SCRIPT" --reapply
             ticks=0
         fi
     fi
-    sleep 10
+    sleep 5
 done
