@@ -13,7 +13,7 @@ RippleButton {
     readonly property bool magnifyActive: DockStyle.magnifying && root.magnifiable
     readonly property real naturalWidth: DockStyle.vertical
         ? implicitBackgroundWidth + leftInset + rightInset
-        : implicitHeight - topInset - bottomInset
+        : DockStyle.iconSize
 
     Layout.fillHeight: !DockStyle.vertical
     Layout.fillWidth: DockStyle.vertical

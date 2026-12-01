@@ -28,8 +28,8 @@ Singleton {
     readonly property real spacing: 2
     readonly property real backgroundPadding: 5
     // Icon gần nhau như dock macOS: nút chỉ hơn icon vài px thay vì +13.
-    readonly property real buttonSize: iconSize + 6
-    readonly property real buttonSpacing: 1
+    readonly property real buttonSize: iconSize
+    readonly property real buttonSpacing: 0
     readonly property real defaultIconSize: 33
     readonly property real iconSize: Config.options.dock.iconSize
     readonly property real iconSpacing: Config.options.dock.iconSpacing
@@ -48,7 +48,7 @@ Singleton {
     readonly property real magnification: Math.max(1, Math.min(2.2, Config.options.dock.magnification ?? 1.2))
     readonly property real headroom: magnifying ? Math.ceil((magnification - 1) * (iconSize + 14)) + 6 : 0
     readonly property real thickness: (Config.options.dock.height ?? 70) + (iconSize - defaultIconSize) + Appearance.sizes.elevationMargin + Appearance.sizes.hyprlandGapsOut
-    readonly property real activeSpacing: -4
+    readonly property real activeSpacing: 0
     readonly property real mediaLength: 240
     readonly property real dotWidth: 10
     readonly property real dotHeight: 4
