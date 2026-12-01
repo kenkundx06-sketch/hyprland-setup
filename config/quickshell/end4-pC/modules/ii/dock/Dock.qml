@@ -169,7 +169,12 @@ Scope {
                 onPositionChanged: mouse => dockRoot.updatePointer(dockMouseArea, mouse.x)
                 onEntered: dockRoot.updatePointer(dockMouseArea, mouseX)
                 width: dockRoot.vertical ? parent.width : implicitWidth
-                height: dockRoot.vertical ? implicitHeight : (dockRoot.macos ? DockStyle.thickness : parent.height)
+                // A horizontal dock is always one "thickness" tall and bottom-
+                // anchored. This used to depend on `macos` (=magnification on),
+                // so on battery (eco turns magnification off) the input/background
+                // area grew to the full panel height including the magnification
+                // headroom, pushing the icons and glass off the bottom edge.
+                height: dockRoot.vertical ? implicitHeight : DockStyle.thickness
                 implicitWidth: dockHoverRegion.implicitWidth + dockRoot.shadowMargin * 2
                 implicitHeight: dockHoverRegion.implicitHeight + dockRoot.shadowMargin * 2
 
@@ -183,16 +188,15 @@ Scope {
                 }
 
                 anchors {
-                    top: dockRoot.vertical || dockRoot.macos ? undefined : parent.top
-                    topMargin: dockMouseArea.offset
-                    bottom: dockRoot.macos ? parent.bottom : undefined
-                    bottomMargin: dockRoot.macos ? -dockMouseArea.offset : 0
+                    top: undefined
+                    bottom: dockRoot.vertical ? undefined : parent.bottom
+                    bottomMargin: dockRoot.vertical ? 0 : -dockMouseArea.offset
                     horizontalCenter: dockRoot.vertical ? undefined : parent.horizontalCenter
                     verticalCenter: dockRoot.vertical ? parent.verticalCenter : undefined
                     left: dockRoot.position === "left" ? parent.left : undefined
-                    leftMargin: -dockMouseArea.offset
+                    leftMargin: dockRoot.vertical ? -dockMouseArea.offset : 0
                     right: dockRoot.position === "right" ? parent.right : undefined
-                    rightMargin: -dockMouseArea.offset
+                    rightMargin: dockRoot.vertical ? -dockMouseArea.offset : 0
                 }
 
                 Item {
