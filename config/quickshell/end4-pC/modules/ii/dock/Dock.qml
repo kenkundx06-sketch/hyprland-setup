@@ -212,7 +212,14 @@ Scope {
                             verticalCenter: dockRoot.vertical ? parent.verticalCenter : undefined
                         }
                         implicitWidth: dockRow.implicitWidth + DockStyle.backgroundPadding * 2
-                        implicitHeight: dockRow.implicitHeight + DockStyle.backgroundPadding * 2
+                        // Horizontal dock: keep the pill at the dock's designed
+                        // thickness. Deriving it from dockRow.implicitHeight made
+                        // the row inflate (fillHeight + circular parent height),
+                        // so the glass hung 12 px below the icons — the pill
+                        // looked bloated compared to MacShell.
+                        implicitHeight: DockStyle.vertical
+                            ? dockRow.implicitHeight + DockStyle.backgroundPadding * 2
+                            : DockStyle.thickness
 
                         StyledRectangularShadow {
                             target: dockVisualBackground
