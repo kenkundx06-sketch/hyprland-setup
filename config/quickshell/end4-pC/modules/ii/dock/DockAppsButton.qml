@@ -4,23 +4,22 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
+// Launchpad / app-grid button. Renders through DockAppIcon so it gets exactly
+// the same 85% glyph scale and centring as every other Dock icon (MacShell
+// draws its Apps tile the same way), instead of a one-off Image that ended up
+// larger than the rest of the row.
 DockButton {
     visible: Config.options.dock.showAppsButton
     Layout.topMargin: 0
     Layout.leftMargin: 0
-    innerInset: DockStyle.appsButtonInnerInset
-    outerInset: DockStyle.appsButtonOuterInset
+    innerInset: DockStyle.iconInset
+    outerInset: DockStyle.iconInset
+    magnifiable: true
 
-    // Dùng icon lưới màu của theme (view-app-grid) giống Launchpad của
-    // MacShell, thay cho ký tự Material "apps" đơn sắc.
-    contentItem: Image {
-        anchors.fill: parent
-        anchors.margins: Math.max(1, Math.round((DockStyle.buttonBase - DockStyle.iconSize * 0.85) / 2))
-        source: Quickshell.iconPath("view-app-grid", true)
-        sourceSize.width: Math.round(DockStyle.buttonBase * 2)
-        sourceSize.height: Math.round(DockStyle.buttonBase * 2)
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: true
+    contentItem: DockAppIcon {
+        anchors.centerIn: parent
+        iconSource: Quickshell.iconPath("view-app-grid", true)
+        windowCount: 0
+        active: false
     }
 }
