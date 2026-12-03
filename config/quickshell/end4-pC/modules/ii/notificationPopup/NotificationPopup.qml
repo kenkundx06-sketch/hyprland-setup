@@ -14,7 +14,12 @@ Scope {
     PanelWindow {
         id: root
         visible: (Notifications.popupList.length > 0) && !GlobalStates.screenLocked
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null
+        // focusedMonitor có thể null ngay lúc đổi workspace/màn hình; khi đó
+        // panel không có screen và popup bị rơi mất. Fallback về màn hình đầu.
+        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
+            ?? Quickshell.screens.find(s => s.name === (Hyprland.monitors.find(m => m.focused)?.name))
+            ?? Quickshell.screens[0]
+            ?? null
 
         property string position: {
             const raw = Config.options.notifications.position ?? "top_right"

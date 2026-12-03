@@ -1,0 +1,12 @@
+[Unit]
+Description=Auto-sort newly downloaded files by category
+After=xdg-user-dirs.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/download-sorter
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

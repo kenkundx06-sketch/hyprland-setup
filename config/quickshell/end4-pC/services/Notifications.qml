@@ -179,7 +179,9 @@ Singleton {
                 if (notification.expireTimeout != 0) {
                     newNotifObject.timer = notifTimerComponent.createObject(root, {
                         "notificationId": newNotifObject.notificationId,
-                        "interval": notification.expireTimeout < 0 ? (Config?.options.notifications.timeout ?? 7000) : notification.expireTimeout,
+                        "interval": Math.max(4000, notification.expireTimeout < 0
+                            ? (Config?.options.notifications.timeout ?? 20000)
+                            : notification.expireTimeout),
                     });
                 }
                 // Âm thanh thông báo (Quickshell mặc định không có)

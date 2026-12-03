@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -lt 1 ] || [ -z "${1:-}" ]; then
+    echo 'Usage: dowloadmp3 "URL" [yt-dlp options...]' >&2
+    exit 1
+fi
+
+has_path=0
+for arg in "$@"; do
+    case "$arg" in
+        -P|--paths|-P=*|--paths=*|-o|--output|-o=*|--output=*)
+            has_path=1
+            break
+            ;;
+    esac
+done
+
+if [ "$has_path" -eq 1 ]; then
+    exec yt-dlp -x --audio-format mp3 "$@"
+fi
+
+music_dir="${XDG_MUSIC_DIR:-$HOME/Music}"
+mkdir -p "$music_dir"
+exec yt-dlp -x --audio-format mp3 -P "$music_dir" "$@"

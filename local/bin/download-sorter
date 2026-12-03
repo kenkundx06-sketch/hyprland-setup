@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""Automatically categorize and move downloaded files from ~/Downloads."""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import logging
+import os
+import select
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# Linux sys/inotify.h constants
+IN_MODIFY = 0x00000002
+IN_CLOSE_WRITE = 0x00000008
+IN_MOVED_TO = 0x00000080
+IN_CREATE = 0x00000100
+IN_Q_OVERFLOW = 0x00004000
+IN_ONLYDIR = 0x01000000
+
+WATCH_MASK = IN_CREATE | IN_MODIFY | IN_CLOSE_WRITE | IN_MOVED_TO | IN_ONLYDIR
+EVENT_HEADER_FORMAT = "iIII"
+EVENT_HEADER_SIZE = struct.calcsize(EVENT_HEADER_FORMAT)
+
+SETTLE_SECONDS = 2.0
+
+PARTIAL_SUFFIXES = (
+    ".crdownload",
+    ".part",
+    ".partial",
+    ".tmp",
+    ".temp",
+    ".download",
+    ".opdownload",
+    ".aria2",
+    ".ytdl",
+    ".!qb",
+    ".filepart",
+    ".unconfirmed",
+)
+
+COMPOUND_ARCHIVE_SUFFIXES = (
+    ".tar.gz",
+    ".tar.bz2",
+    ".tar.xz",
+    ".tar.zst",
+    ".tar.lz",
+    ".tar.lzma",
+)
+
+COMPOUND_INSTALLER_SUFFIXES = (
+    ".pkg.tar.zst",
+    ".pkg.tar.xz",
+    ".pkg.tar.gz",
+)
+
+# Suffix -> category key
+SINGLE_SUFFIX_CATEGORIES: dict[str, str] = {
+    # Music / Audio
+    **{
+        ext: "music"
+        for ext in (
+            ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".opus",
+            ".wma", ".alac", ".aiff", ".aif", ".ape", ".wv", ".mka", ".mid",
+            ".midi",
+        )
+    },
+    # Videos
+    **{
+        ext: "videos"
+        for ext in (
+            ".mp4", ".mkv", ".webm", ".avi", ".mov", ".wmv", ".flv", ".m4v",
+            ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".ogv", ".vob",
+        )
+    },
+    # Pictures / Images
+    **{
+        ext: "pictures"
+        for ext in (
+            ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tif",
+            ".tiff", ".heic", ".heif", ".avif", ".ico", ".raw", ".cr2", ".nef",
+            ".arw", ".dng", ".psd", ".xcf",
+        )
+    },
+    # Documents / Office / eBooks
+    **{
+        ext: "documents"
+        for ext in (
+            ".pdf", ".doc", ".docx", ".odt", ".rtf", ".txt", ".md", ".markdown",
+            ".tex", ".xls", ".xlsx", ".ods", ".csv", ".tsv", ".ppt", ".pptx",
+            ".odp", ".key", ".epub", ".mobi", ".azw", ".azw3", ".djvu", ".fb2",
+        )
+    },
+    # Archives
+    **{
+        ext: "archives"
+        for ext in (
+            ".zip", ".tar", ".gz", ".tgz", ".bz2", ".tbz2", ".xz", ".txz",
+            ".zst", ".tzst", ".7z", ".rar", ".lz", ".lzma", ".cab",
+        )
+    },
+    # Installers / Packages / Disk images
+    **{
+        ext: "installers"
+        for ext in (
+            ".appimage", ".deb", ".rpm", ".flatpak", ".snap", ".exe", ".msi",
+            ".dmg", ".iso", ".img", ".apk", ".jar",
+        )
+    },
+}
+
+CATEGORY_LABELS = {
+    "music": "Music",
+    "videos": "Videos",
+    "pictures": "Pictures",
+    "documents": "Documents",
+    "archives": "Downloads/Archives",
+    "installers": "Downloads/Installers",
+}
+
+
+def load_user_dirs() -> dict[str, Path]:
+    """Resolve XDG user directories with standard defaults."""
+    home = Path.home()
+    defaults = {
+        "XDG_DOWNLOAD_DIR": home / "Downloads",
+        "XDG_MUSIC_DIR": home / "Music",
+        "XDG_VIDEOS_DIR": home / "Videos",
+        "XDG_PICTURES_DIR": home / "Pictures",
+        "XDG_DOCUMENTS_DIR": home / "Documents",
+    }
+
+    user_dirs_file = home / ".config" / "user-dirs.dirs"
+    if not user_dirs_file.is_file():
+        return defaults
+
+    resolved = dict(defaults)
+    try:
+        for raw_line in user_dirs_file.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            if key not in resolved:
+                continue
+            val = val.strip().strip('"').strip("'")
+            val = val.replace("$HOME", str(home))
+            resolved[key] = Path(val)
+    except OSError as exc:
+        logging.warning("Could not read %s: %s", user_dirs_file, exc)
+    return resolved
+
+
+def build_category_dirs(user_dirs: dict[str, Path]) -> tuple[Path, dict[str, Path]]:
+    """Build watched download directory and destination map."""
+    downloads_dir = user_dirs["XDG_DOWNLOAD_DIR"]
+    dest_map = {
+        "music": user_dirs["XDG_MUSIC_DIR"],
+        "videos": user_dirs["XDG_VIDEOS_DIR"],
+        "pictures": user_dirs["XDG_PICTURES_DIR"],
+        "documents": user_dirs["XDG_DOCUMENTS_DIR"],
+        "archives": downloads_dir / "Archives",
+        "installers": downloads_dir / "Installers",
+    }
+    return downloads_dir, dest_map
+
+
+def match_suffix(filename: str) -> tuple[str | None, str]:
+    """Return (category, matched_suffix) for a filename, or (None, '')."""
+    lower = filename.lower()
+    for suffix in COMPOUND_INSTALLER_SUFFIXES:
+        if lower.endswith(suffix):
+            return "installers", filename[len(filename) - len(suffix) :]
+    for suffix in COMPOUND_ARCHIVE_SUFFIXES:
+        if lower.endswith(suffix):
+            return "archives", filename[len(filename) - len(suffix) :]
+    single_suffix = Path(filename).suffix
+    if not single_suffix:
+        return None, ""
+    return SINGLE_SUFFIX_CATEGORIES.get(single_suffix.lower()), single_suffix
+
+
+def is_ignored_or_partial(path: Path) -> bool:
+    """Return True if path should not be touched (hidden, partial, companion marker)."""
+    name = path.name
+    lower = name.lower()
+    if name.startswith("."):
+        return True
+    if any(lower.endswith(ext) for ext in PARTIAL_SUFFIXES):
+        return True
+    for marker in (".aria2", ".part", ".crdownload", ".ytdl"):
+        if (path.parent / (name + marker)).exists():
+            return True
+    return False
+
+
+def is_file_open_by_user(path: Path) -> bool:
+    """Check /proc/<pid>/fd for current UID to avoid moving actively written files."""
+    try:
+        target = os.path.realpath(path)
+    except OSError:
+        return False
+
+    uid = os.getuid()
+    proc_dir = Path("/proc")
+    try:
+        entries = list(proc_dir.iterdir())
+    except OSError:
+        return False
+
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            if entry.stat().st_uid != uid:
+                continue
+            fd_dir = entry / "fd"
+            for fd in fd_dir.iterdir():
+                try:
+                    if os.readlink(fd) == target:
+                        return True
+                except OSError:
+                    continue
+        except OSError:
+            continue
+    return False
+
+
+def unique_dest_path(dest_dir: Path, filename: str, suffix: str) -> Path:
+    """Return a non-colliding destination path, preserving compound suffixes."""
+    candidate = dest_dir / filename
+    if not candidate.exists():
+        return candidate
+
+    stem = filename[: len(filename) - len(suffix)] if suffix else filename
+    counter = 1
+    while True:
+        candidate = dest_dir / f"{stem} ({counter}){suffix}"
+        if not candidate.exists():
+            return candidate
+        counter += 1
+
+
+def send_notification(filename: str, category: str) -> None:
+    """Send a best-effort desktop notification."""
+    label = CATEGORY_LABELS.get(category, category)
+    try:
+        subprocess.run(
+            [
+                "notify-send",
+                "-a",
+                "Download Sorter",
+                "Đã phân loại file tải về",
+                f"{filename} → {label}",
+            ],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def classify_and_move(
+    path: Path,
+    dest_map: dict[str, Path],
+    *,
+    dry_run: bool = False,
+    notify: bool = True,
+) -> bool:
+    """Classify and move a single regular file if applicable. Returns True if moved."""
+    if not path.exists() or path.is_symlink() or not path.is_file():
+        return False
+    if is_ignored_or_partial(path):
+        return False
+
+    category, suffix = match_suffix(path.name)
+    if category is None:
+        return False
+
+    dest_dir = dest_map[category]
+    dest_path = unique_dest_path(dest_dir, path.name, suffix)
+
+    if dry_run:
+        logging.info("[dry-run] %s -> %s", path, dest_path)
+        return True
+
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(path), str(dest_path))
+    logging.info("Moved %s -> %s", path.name, dest_path)
+    if notify:
+        send_notification(dest_path.name, category)
+    return True
+
+
+def sort_existing(
+    downloads_dir: Path,
+    dest_map: dict[str, Path],
+    *,
+    dry_run: bool = False,
+    notify: bool = False,
+) -> int:
+    """Sort files currently in downloads_dir (only when explicitly requested)."""
+    if not downloads_dir.is_dir():
+        return 0
+    moved = 0
+    for item in sorted(downloads_dir.iterdir()):
+        if not item.is_file() or item.is_symlink():
+            continue
+        if is_file_open_by_user(item):
+            continue
+        if classify_and_move(item, dest_map, dry_run=dry_run, notify=notify):
+            moved += 1
+    return moved
+
+
+def init_inotify(watch_dir: Path) -> tuple[ctypes.CDLL, int]:
+    """Initialize Linux inotify descriptor watching watch_dir."""
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+    if fd < 0:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err))
+
+    wd = libc.inotify_add_watch(fd, os.fsencode(str(watch_dir)), WATCH_MASK)
+    if wd < 0:
+        err = ctypes.get_errno()
+        os.close(fd)
+        raise OSError(err, os.strerror(err))
+    return libc, fd
+
+
+def read_inotify_events(fd: int) -> list[tuple[int, str]]:
+    """Drain available inotify events as (mask, filename) pairs."""
+    events: list[tuple[int, str]] = []
+    while True:
+        try:
+            buf = os.read(fd, 65536)
+        except BlockingIOError:
+            break
+        if not buf:
+            break
+
+        offset = 0
+        while offset + EVENT_HEADER_SIZE <= len(buf):
+            _wd, mask, _cookie, name_len = struct.unpack_from(
+                EVENT_HEADER_FORMAT, buf, offset
+            )
+            offset += EVENT_HEADER_SIZE
+            raw_name = buf[offset : offset + name_len]
+            offset += name_len
+            name = os.fsdecode(raw_name.split(b"\x00", 1)[0])
+            events.append((mask, name))
+    return events
+
+
+def watch_downloads(
+    downloads_dir: Path,
+    dest_map: dict[str, Path],
+    *,
+    dry_run: bool = False,
+    notify: bool = True,
+) -> int:
+    """Watch downloads_dir for newly completed downloads after startup."""
+    downloads_dir.mkdir(parents=True, exist_ok=True)
+    _libc, fd = init_inotify(downloads_dir)
+
+    running = True
+
+    def handle_signal(_signum: int, _frame: object) -> None:
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGTERM, handle_signal)
+    signal.signal(signal.SIGINT, handle_signal)
+
+    pending: dict[Path, float] = {}
+    logging.info("Watching %s for new downloads...", downloads_dir)
+
+    try:
+        while running:
+            now = time.monotonic()
+            timeout = 1.0
+            if pending:
+                next_due = min(pending.values())
+                timeout = max(0.05, min(1.0, next_due - now))
+
+            readable, _, _ = select.select([fd], [], [], timeout)
+            now = time.monotonic()
+
+            if readable:
+                for mask, name in read_inotify_events(fd):
+                    if mask & IN_Q_OVERFLOW:
+                        logging.warning("inotify event queue overflowed")
+                        continue
+                    if not name:
+                        continue
+                    path = downloads_dir / name
+                    if mask & (IN_CLOSE_WRITE | IN_MOVED_TO):
+                        pending[path] = now + SETTLE_SECONDS
+                    elif mask & (IN_CREATE | IN_MODIFY):
+                        # Push back deadline if already queued from a write/move
+                        if path in pending:
+                            pending[path] = now + SETTLE_SECONDS
+
+            due_paths = [p for p, ready_at in pending.items() if now >= ready_at]
+            for path in due_paths:
+                pending.pop(path, None)
+                if not path.exists() or path.is_symlink() or not path.is_file():
+                    continue
+                if is_ignored_or_partial(path):
+                    continue
+                if is_file_open_by_user(path):
+                    pending[path] = now + SETTLE_SECONDS
+                    continue
+                try:
+                    classify_and_move(
+                        path, dest_map, dry_run=dry_run, notify=notify
+                    )
+                except OSError as exc:
+                    logging.error("Failed to move %s: %s", path, exc)
+    finally:
+        os.close(fd)
+
+    return 0
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Automatically sort downloaded files by file type."
+    )
+    parser.add_argument(
+        "--now",
+        action="store_true",
+        help="Sort existing files in ~/Downloads once and exit.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print what would be moved without modifying any files.",
+    )
+    parser.add_argument(
+        "--no-notify",
+        action="store_true",
+        help="Disable desktop notifications.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv if argv is not None else sys.argv[1:])
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+    )
+
+    user_dirs = load_user_dirs()
+    downloads_dir, dest_map = build_category_dirs(user_dirs)
+
+    if args.now:
+        count = sort_existing(
+            downloads_dir,
+            dest_map,
+            dry_run=args.dry_run,
+            notify=not args.no_notify,
+        )
+        logging.info("Processed %d existing file(s).", count)
+        return 0
+
+    return watch_downloads(
+        downloads_dir,
+        dest_map,
+        dry_run=args.dry_run,
+        notify=not args.no_notify,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
