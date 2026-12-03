@@ -3,8 +3,10 @@ hl.on("hyprland.start", function()
   -- Cuộn quán tính cho touchpad (plugin hypr-kinetic-scroll).
   -- Sau khi cập nhật Hyprland phải build lại:
   --   make -C ~/.local/share/hypr-plugins/hypr-kinetic-scroll
-  -- Sau mỗi lần Hyprland cập nhật, build lại .so ở trên rồi đăng nhập lại
-  -- (plugin cũ còn nằm trong tiến trình sẽ báo version mismatch).
+  -- Sau mỗi lần Hyprland cập nhật: build lại .so rồi đăng nhập lại. Chỉ cần
+  -- build lại trong phiên đang chạy là KHÔNG đủ: chuỗi version của bản build cũ
+  -- là symbol GNU_UNIQUE, glibc giữ lại trong tiến trình nên bản mới vẫn đọc
+  -- nhầm version cũ và báo mismatch cho tới khi Hyprland khởi động lại.
   hl.exec_cmd("hyprctl plugin load $HOME/.local/share/hypr-plugins/hypr-kinetic-scroll/hypr-kinetic-scroll.so 2>/dev/null || true")
   hl.exec_cmd("~/.config/hypr/scripts/rice-layout.sh --boot")
   hl.exec_cmd("fcitx5 -d --replace")

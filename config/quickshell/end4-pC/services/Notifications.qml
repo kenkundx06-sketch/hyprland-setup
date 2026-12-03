@@ -83,7 +83,10 @@ Singleton {
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
     property var popupList: list.filter((notif) => notif.popup);
-    property bool popupInhibited: (GlobalStates?.sidebarRightOpen ?? false) || silent
+    // Chỉ tắt popup khi người dùng bật "im lặng". Trước đây sidebar phải đóng
+    // mới thấy popup, nên thông báo đến lúc sidebar mở bị nuốt mất (không
+    // popup, không tăng unread) — người dùng thấy như "không hiện".
+    property bool popupInhibited: silent
     property var latestTimeForApp: ({})
     Component {
         id: notifComponent
