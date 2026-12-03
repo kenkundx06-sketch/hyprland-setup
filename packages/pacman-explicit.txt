@@ -1,5 +1,6 @@
 alsa-firmware
 alsa-utils
+amberol
 awww
 aylurs-gtk-shell
 base
@@ -19,9 +20,12 @@ fcitx5-configtool
 fcitx5-gtk
 fcitx5-qt
 fcitx5-unikey
+fooyin
 fuse2
 git
 grub
+gst-libav
+gst-plugins-ugly
 gvfs
 illogical-impulse-audio
 illogical-impulse-backlight
@@ -91,6 +95,7 @@ sof-firmware
 spicetify-cli
 spotify-launcher
 steam
+strawberry
 sudo
 swaync
 tailscale
