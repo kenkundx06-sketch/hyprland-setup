@@ -22,6 +22,16 @@ hl.bind("SUPER + CTRL + Down",
     hl.dsp.exec_cmd("$HOME/.config/hypr/custom/scripts/resize-window.sh down"),
     { repeating = true, description = "Window: Resize smaller" })
 
+-- Cửa sổ nổi kiểu kính (giống panel dashboard end-4): bo góc + mờ + xuyên thấu.
+-- SUPER + ALT + G        : bật/tắt cho cửa sổ đang focus
+-- SUPER + ALT + SHIFT + G: bật cho tất cả cửa sổ trên workspace hiện tại
+hl.bind("SUPER + ALT + G",
+    hl.dsp.exec_cmd("$HOME/.config/hypr/custom/scripts/glass-float.sh toggle"),
+    { description = "Window: Glass float (toggle)" })
+hl.bind("SUPER + ALT + SHIFT + G",
+    hl.dsp.exec_cmd("$HOME/.config/hypr/custom/scripts/glass-float.sh all"),
+    { description = "Window: Glass float all on workspace" })
+
 -- Chuyển bộ gõ Anh <-> Việt. Bind ở tầng Hyprland thay vì phím tắt nội bộ
 -- của fcitx5 để vẫn hoạt động khi game fullscreen đang giữ bàn phím.
 hl.bind("SUPER + SPACE",

@@ -58,3 +58,22 @@ if mac_state then
         hl.layer_rule({ name = "macshot",  match = { namespace = "macshot"  }, no_anim = true })
     end
 end
+
+-- ######## Cửa sổ nổi kiểu kính (glass float) ########
+-- Script glass-float.sh (SUPER + ALT + G) bật/tắt cho từng cửa sổ.
+-- Nếu muốn một app LUÔN mở dạng nổi + kính, thêm class (regex Lua) vào danh sách dưới.
+local glass_float_apps = {
+    "^io\\.bassi\\.Amberol$", -- trình phát nhạc
+    -- "^org\\.kde\\.dolphin$", -- Dolphin
+    -- "^brave-browser$",       -- Brave
+}
+
+for _, cls in ipairs(glass_float_apps) do
+    hl.window_rule({ match = { class = cls }, float = true })
+    hl.window_rule({ match = { class = cls }, center = true })
+    hl.window_rule({ match = { class = cls }, size = { "(monitor_w*0.70)", "(monitor_h*0.78)" } })
+    hl.window_rule({ match = { class = cls }, opacity = "0.94 0.88" })
+    hl.window_rule({ match = { class = cls }, opaque = false })
+    hl.window_rule({ match = { class = cls }, no_blur = false })
+    hl.window_rule({ match = { class = cls }, rounding = 24 })
+end
